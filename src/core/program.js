@@ -97,8 +97,8 @@ export function encodeProgram(famId, bd) {
     const ti = TYPES.indexOf(c.t);
     let v = c.v | 0;
     if (c.t === 'warp') v = c.v;
-    body += ALPH[ti] + ALPH[v % 64] + ALPH[(c.a & 3) * 4 + (c.b & 3)] + (v >= 64 ? '' : '');
-    if (v >= 64) throw new Error('値が大きすぎる');
+    // ワープの行き先は2文字（9×9 の下の2行まで）
+    body += ALPH[ti] + ALPH[v & 63] + ALPH[(c.a & 3) * 4 + (c.b & 3)] + (c.t === 'warp' ? ALPH[(v >> 6) & 63] : '');
   }
   // 終わりの空きは書かない
   const name = encodeURIComponent((bd.name || '').slice(0, 12)).replace(/-/g, '%2D');
@@ -123,12 +123,21 @@ export function decodeProgram(str) {
     const v = ALPH.indexOf(body[k + 1]);
     const d = ALPH.indexOf(body[k + 2]);
     if (ti < 0 || ti >= TYPES.length || v < 0 || d < 0 || i >= cells.length) throw new Error('文字列が壊れています');
+    if (TYPES[ti] === 'warp') {
+      const hi = ALPH.indexOf(body[k + 3]);
+      if (hi < 0) throw new Error('文字列が壊れています');
+      cells[i++] = { t: 'warp', v: v + hi * 64, a: d >> 2, b: d & 3 };
+      k += 4;
+      continue;
+    }
     cells[i++] = { t: TYPES[ti], v, a: d >> 2, b: d & 3 };
     k += 3;
   }
   if (cells.filter((c) => c && c.t === 'start').length !== 1) throw new Error('スタートが1つではありません');
   let name = '';
   try { name = decodeURIComponent(m[4]); } catch { name = ''; }
+  // 相手の書いた名前は、画面の文として安全な字だけにして12字で切る
+  name = name.replace(/[<>&"'`]/g, '').slice(0, 12);
   return { version, famId, board: { size, cells, name } };
 }
 

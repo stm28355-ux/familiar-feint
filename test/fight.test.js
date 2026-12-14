@@ -112,3 +112,14 @@ test('対戦の文字列は行き来できる', () => {
     assert.ok(s.length < 320, `長さ ${s.length}`);
   }
 });
+
+test('9×9 の下の行へのワープと、名前の危ない字', () => {
+  const bd = emptyBoard(9);
+  bd.cells[80] = { t: 'warp', v: 79, a: 1, b: 1 };
+  bd.cells[79] = { t: 'strike', v: 0, a: 1, b: 1 };
+  bd.name = '<img onerror=x>';
+  const d = decodeProgram(encodeProgram('fox', bd));
+  assert.equal(d.board.cells[80].v, 79);
+  assert.ok(!/[<>]/.test(d.board.name));
+  assert.ok(d.board.name.length <= 12);
+});

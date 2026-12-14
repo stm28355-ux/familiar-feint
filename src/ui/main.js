@@ -71,9 +71,17 @@ app.show = (name) => {
   if (name === 'desk') desk.render();
 
   if (name === 'arena') {
-    if (!arena.st) app.startFight({ fam: app.fam, board: cloneBoard(app.boards[app.fam]), name: app.boards[app.fam].name || 'あなたの術式', you: true }, app.lastOpp);
+    // 机で盤を直したら、上の「試合」から直した術式で始め直す
+    const sig = JSON.stringify([app.fam, app.boards[app.fam]]);
+    const you = arena.specs && arena.specs[0].you;
+    if (!arena.st || (you && arena.sig !== sig)) app.startFight(app.youSpec(app.fam), app.lastOpp);
     else arena.redraw();
   }
+};
+
+app.youSpec = (fam) => {
+  const bd = cloneBoard(app.boards[fam]);
+  return { fam, board: bd, name: bd.name || 'あなたの術式', you: true, bonus: bonusOrbs(fam, bd.size) };
 };
 
 app.startFight = (a, oppId) => {
@@ -82,6 +90,7 @@ app.startFight = (a, oppId) => {
   a.bonus = bonusOrbs(a.fam, a.board.size);
   b.bonus = bonusOrbs(b.fam, b.board.size);
   app.save();
+  arena.sig = a.you ? JSON.stringify([a.fam, app.boards[a.fam]]) : '';
   arena.start(a, b);
   app.show('arena');
 };

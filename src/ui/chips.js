@@ -100,7 +100,9 @@ export function chipIcon(c, famId, size = 40) {
 }
 
 // 盤全体の SVG。opt：cell（マスの大きさ）、sel（選んだマス）、read（読んだマス）、pc（今のマス）、handles
+let svgSeq = 0;
 export function boardSVG(bd, famId, opt = {}) {
+  const uid = `b${++svgSeq}`;
   const n = bd.size;
   const cs = opt.cell || 56;
   const W = n * cs;
@@ -108,7 +110,7 @@ export function boardSVG(bd, famId, opt = {}) {
   const chip = cs - pad * 2;
   const out = [];
   out.push(`<svg class="board-svg" viewBox="0 0 ${W} ${W}" width="${W}" height="${W}" data-cell="${cs}">`);
-  out.push(`<defs><marker id="ah-y" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${COLORS.yes}"/></marker><marker id="ah-n" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${COLORS.no}"/></marker><marker id="ah-w" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#f2e6c8"/></marker><filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${cs / 10}"/></filter></defs>`);
+  out.push(`<defs><marker id="${uid}-y" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${COLORS.yes}"/></marker><marker id="${uid}-n" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="${COLORS.no}"/></marker><marker id="${uid}-w" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#f2e6c8"/></marker><filter id="${uid}-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${cs / 10}"/></filter></defs>`);
   // マスの地
   for (let i = 0; i < n * n; i++) {
     const x = (i % n) * cs;
@@ -120,7 +122,7 @@ export function boardSVG(bd, famId, opt = {}) {
   for (const i of read) {
     const x = (i % n) * cs;
     const y = Math.floor(i / n) * cs;
-    out.push(`<rect x="${x + 2}" y="${y + 2}" width="${cs - 4}" height="${cs - 4}" rx="${cs * 0.2}" fill="#ffd76a" opacity="0.75" filter="url(#glow)"/>`);
+    out.push(`<rect x="${x + 2}" y="${y + 2}" width="${cs - 4}" height="${cs - 4}" rx="${cs * 0.2}" fill="#ffd76a" opacity="0.75" filter="url(#${uid}-glow)"/>`);
   }
   // 矢印
   const arrows = [];
@@ -142,7 +144,7 @@ export function boardSVG(bd, famId, opt = {}) {
     const same = isJ && c.a === c.b;
     dirs.forEach(([d, kind], k) => {
       const off = same ? (k === 0 ? -1 : 1) * cs * 0.12 : 0;
-      arrows.push(arrowPath(i, d, n, cs, kind, off));
+      arrows.push(arrowPath(i, d, n, cs, kind, off, uid));
       if (nextIndex(bd, i, d) < 0) arrows.push(loopMark(i, d, n, cs, kind === 'y' ? COLORS.yes : kind === 'n' ? COLORS.no : '#f2e6c8', off));
     });
   });
@@ -178,7 +180,7 @@ function center(i, n, cs) {
   return [(i % n) * cs + cs / 2, Math.floor(i / n) * cs + cs / 2];
 }
 
-function arrowPath(i, d, n, cs, kind, off = 0) {
+function arrowPath(i, d, n, cs, kind, off = 0, uid = 'b0') {
   const [cx, cy] = center(i, n, cs);
   const [dx, dy] = DIRS[d];
   const px = -dy * off;
@@ -186,7 +188,7 @@ function arrowPath(i, d, n, cs, kind, off = 0) {
   const r0 = cs * 0.36;
   const r1 = cs * 0.66;
   const col = kind === 'y' ? COLORS.yes : kind === 'n' ? COLORS.no : '#f2e6c8';
-  const mk = kind === 'y' ? 'ah-y' : kind === 'n' ? 'ah-n' : 'ah-w';
+  const mk = `${uid}-${kind}`;
   return `<path d="M${cx + dx * r0 + px} ${cy + dy * r0 + py} L${cx + dx * r1 + px} ${cy + dy * r1 + py}" stroke="${col}" stroke-width="${Math.max(2, cs * 0.07)}" marker-end="url(#${mk})" stroke-linecap="round"/>`;
 }
 

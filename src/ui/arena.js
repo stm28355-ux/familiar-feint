@@ -34,7 +34,7 @@ export function createArena(app) {
   const bc = $('band');
   const bctx = bc.getContext('2d');
 
-  $('band-legend').innerHTML = BAND.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('') + '<span><i style="background:#ffe08a;width:3px"></i>切る</span>';
+  $('band-legend').innerHTML = BAND.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join('') + '<span><i style="background:#ffffff;width:3px"></i>切る</span>';
 
   A.start = (a, b) => {
     A.specs = [a, b];
@@ -51,7 +51,7 @@ export function createArena(app) {
   function renderHeads() {
     A.specs.forEach((s, k) => {
       const f = FAMILIARS[s.fam];
-      $(`mini-h${k}`).innerHTML = `<b style="color:${f.color}">${f.name}</b><span>${s.name || ''}</span><span class="tag">${s.board.size}×${s.board.size}</span>`;
+      $(`mini-h${k}`).innerHTML = `<b style="color:${f.color}">${f.name}</b><span>${String(s.name || '').replace(/[<>&"'`]/g, '')}</span><span class="tag">${s.board.size}×${s.board.size}</span>`;
     });
   }
 
@@ -86,6 +86,7 @@ export function createArena(app) {
 
   function onEvent(e) {
     const st = A.st;
+    if (A.silent) return;
     if (e.type === 'start') {
       const f = st.fighters[e.side];
       const m = f.fam.sp.find((s) => s.id === e.move);
@@ -108,7 +109,7 @@ export function createArena(app) {
       A.pop.push({ side: e.side, text: '崩れ', age: 0, life: 50 });
     } else if (e.type === 'cut') {
       A.fx.push({ type: 'cut', x, y: toY(e.y + 500), age: 0, life: 16 }); sfx.cut();
-      A.cuts[e.side].push(A.band[e.side].length);
+      A.cuts[e.side].push(A.st.t);
       if (app.settings.d4 === 1) A.stop = 6;
     } else if (e.type === 'counter') {
       A.fx.push({ type: 'counter', x, y, age: 0, life: 16 }); sfx.counter();
@@ -285,6 +286,16 @@ export function createArena(app) {
       const off = n - row.length;
       row.forEach((c, i) => { bctx.fillStyle = c; bctx.fillRect((off + i) * w, y, Math.ceil(w), 36); });
     });
+    // 切った刻みの印
+    bctx.fillStyle = '#ffffff';
+    A.cuts.forEach((list, k) => {
+      const y = 14 + k * 54;
+      for (const t of list) {
+        const ago = A.st.t - t;
+        if (ago < 0 || ago >= n) continue;
+        bctx.fillRect(W - (ago + 1) * w - 1, y - 4, 3, 44);
+      }
+    });
     bctx.strokeStyle = 'rgba(255,255,255,0.08)';
     for (let s = 0; s < n; s += 60) { bctx.beginPath(); bctx.moveTo(W - s * w, 0); bctx.lineTo(W - s * w, H); bctx.stroke(); }
   }
@@ -302,7 +313,7 @@ export function createArena(app) {
       <tr><td>最大のつなぎ</td><td>${a.stats.maxCombo}</td><td>${b.stats.maxCombo}</td></tr>
       <tr><td>切った回数</td><td>${a.stats.cuts}</td><td>${b.stats.cuts}</td></tr></table>
       <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="r-again">もう一度見る</button><button class="btn primary" id="r-desk">術式の机へ</button></div></div>`);
-    $('r-again').onclick = () => { app.closeModal(); A.start(A.specs[0], A.specs[1]); };
+    $('r-again').onclick = () => { app.closeModal(); A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
     $('r-desk').onclick = () => { app.closeModal(); app.show('desk'); };
   }
 
@@ -317,9 +328,14 @@ export function createArena(app) {
   $('a-end').onclick = () => {
     if (!A.st) return;
     let n = 0;
+    A.silent = true;
     while (!A.st.over && n < 4000) { step1(); n++; }
+    A.silent = false;
+    A.fx = []; A.pop = [];
+    const w = A.st.winner;
+    if (w < 0 || (A.specs[0].you && w !== 0)) sfx.lose(); else sfx.win();
   };
-  $('a-again').onclick = () => { if (A.specs) A.start(A.specs[0], A.specs[1]); };
+  $('a-again').onclick = () => { if (A.specs) A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
   $('a-desk').onclick = () => app.show('desk');
 
   A.key = (e) => {

@@ -313,7 +313,7 @@ export function createDesk(app) {
     opp.innerHTML = `<option value="dummy">稽古人形（歩いて打つ）</option>` + FAMILIAR_ORDER.map((id) => `<optgroup label="${FAMILIARS[id].name}">${botsOf(id).map((b) => `<option value="${b.id}">${b.name}（${b.type}・${b.board.size}×${b.board.size}）</option>`).join('')}</optgroup>`).join('');
     opp.value = cur || app.lastOpp || 'fox-rush';
     const saved = app.saved[app.fam] || [];
-    $('saved').innerHTML = saved.length ? saved.map((s, k) => `<div class="it"><span>${s.name}</span><button class="btn" data-load="${k}">開く</button><button class="btn" data-del="${k}">消す</button></div>`).join('') : '<span class="hint">保存した術式はまだない</span>';
+    $('saved').innerHTML = saved.length ? saved.map((s, k) => `<div class="it"><span>${String(s.name).replace(/[<>&"'`]/g, '')}</span><button class="btn" data-load="${k}">開く</button><button class="btn" data-del="${k}">消す</button></div>`).join('') : '<span class="hint">保存した術式はまだない</span>';
     $('saved').querySelectorAll('[data-load]').forEach((b) => {
       b.onclick = () => {
         try {

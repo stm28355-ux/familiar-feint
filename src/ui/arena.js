@@ -2,8 +2,17 @@
 import { createFight, stepFight, actPhase, orbs, moveState } from '../core/fight.js';
 import { C, FAMILIARS } from '../core/data.js';
 import { boardSVG } from './chips.js';
-import { drawFamiliar, drawStage, drawProj, drawFx, poseOf, famPal } from './art.js';
+import { drawFamiliar, drawStage, drawProj, drawFx, poseOf, famPal, drawMoveFx } from './art.js';
 import { sfx } from './audio.js';
+
+// 技の始まりの音（ない技はふつうの音だけ）
+const MOVE_SND = {
+  hinoiki: 'fire', raiya: 'zap', rakurai: 'thunder', tanemaki: 'seed', kagamigaeshi: 'mirror', matataki: 'blink', surinuke: 'blink',
+  uku: 'wind', tsumuji: 'wind', kyukouka: 'whoosh', fumitsuke: 'stomp', jinarashi: 'stomp', tosshin: 'charge', yaritsuki: 'spear',
+  nebari: 'roots', kamae: 'stance', atemi: 'stance', dollkamae: 'stance', tatesusumi: 'stance', habataki: 'wind', chugaeri: 'whoosh',
+  haraiage: 'whoosh', tsubasauchi: 'whoosh', obibarai: 'whoosh', ashibarai: 'whoosh', hikkaki: 'whoosh',
+};
+const PROJ_SILENT = new Set(['raiya', 'rakurai', 'tanemaki', 'tsumuji', 'jinarashi']);
 import { secInt } from './text.js';
 
 const $ = (id) => document.getElementById(id);
@@ -91,6 +100,8 @@ export function createArena(app) {
       const f = st.fighters[e.side];
       const m = f.fam.sp.find((s) => s.id === e.move);
       if (m) A.pop.push({ side: e.side, text: m.name, age: 0, life: 50 });
+      const snd = MOVE_SND[e.move];
+      if (snd) sfx[snd]();
       return;
     }
     const x = toX(e.x ?? 0);
@@ -117,7 +128,7 @@ export function createArena(app) {
     } else if (e.type === 'clash' || e.type === 'tech') {
       A.fx.push({ type: e.type, x, y: toY(400), age: 0, life: 14 }); sfx.clash();
     } else if (e.type === 'proj') {
-      sfx.proj();
+      if (!PROJ_SILENT.has(e.move)) sfx.proj();
     } else if (e.type === 'ko' || e.type === 'time') {
       const you = A.specs[0].you;
       if (e.side < 0) sfx.lose(); else if (!you || e.side === 0) sfx.win(); else sfx.lose();
@@ -148,7 +159,7 @@ export function createArena(app) {
     const W = cv.width;
     const H = cv.height;
     const kk = k();
-    drawStage(ctx, W, H, ground(), A.frame);
+    drawStage(ctx, W, H, ground(), A.frame, A.specs[1].place);
     const scale = Math.max(1, Math.round((1000 * kk) / 56));
     // 影
     for (const f of st.fighters) {
@@ -175,6 +186,7 @@ export function createArena(app) {
     for (const f of st.fighters) {
       const P = poseOf(f, A.frame + f.side * 17, f.fam.id);
       drawFamiliar(ctx, f.fam.id, P, toX(f.x), toY(f.y), scale, f.face);
+      drawMoveFx(ctx, f, toX(f.x), toY(f.y), kk, actPhase(f), f.act ? f.act.t : 0, A.frame);
       // 出だしの印（相手に見える段）
       const ms = moveState(f);
       if (ms <= 2 && f.mode === 'act') {

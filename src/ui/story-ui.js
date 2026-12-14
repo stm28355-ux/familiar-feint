@@ -3,7 +3,7 @@ import { MATCHES, MATCH, PEOPLE, UNLOCKS, progressOf, starsOf, REMATCH_IDS, rema
 import { STORY_ANSWERS } from '../core/story-answers.js';
 import { FAMILIARS, CHIPS, manaOf, bonusOrbs } from '../core/data.js';
 import { cloneBoard, decodeProgram } from '../core/program.js';
-import { drawFace, drawFamiliar, poseOf } from './art.js';
+import { drawFace, drawFamiliar, poseOf, PLACE_OF } from './art.js';
 import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -133,7 +133,7 @@ export function createStory(app) {
     const m = matchOf(app.ctx.match);
     const bd = cloneBoard(app.boards[app.fam]);
     const a = { fam: app.fam, board: bd, name: bd.name || 'あなたの術式', you: true, bonus: bonusOrbs(app.fam, bd.size, 'normal', m.mana) };
-    const b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, bonus: bonusOrbs(m.opp.fam, m.opp.board.size) };
+    const b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, bonus: bonusOrbs(m.opp.fam, m.opp.board.size), place: PLACE_OF[m.who] };
     app.fightStory = { id: m.id, mana: manaOf(app.fam, bd.size) };
     app.launch(a, b);
   };

@@ -8,7 +8,7 @@ import { createStory } from './story-ui.js';
 import { createExtra } from './extra.js';
 import { progressOf, MATCHES, MATCH, PEOPLE, matchOf } from '../core/story.js';
 import { GLOSSARY } from './text.js';
-import { drawStage, drawFamiliar, poseOf } from './art.js';
+import { drawStage, drawFamiliar, poseOf, PLACE_OF } from './art.js';
 import { setVolume, sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -135,13 +135,15 @@ app.startFight = (a, oppId) => {
   let b;
   if (String(oppId).startsWith('m:')) {
     const m = MATCH[oppId.slice(2)];
-    b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp };
+    b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, place: PLACE_OF[m.who] };
   } else {
     const bot = botById(oppId) || DUMMY;
     b = { fam: bot.fam, board: cloneBoard(bot.board), name: bot.name };
   }
   if (a.bonus === undefined) a.bonus = bonusOrbs(a.fam, a.board.size, 'normal', app.limit());
   b.bonus = bonusOrbs(b.fam, b.board.size);
+  const pq = new URLSearchParams(location.search).get('place');
+  if (pq) b.place = pq;
   app.fightStory = null;
   app.launch(a, b);
 };

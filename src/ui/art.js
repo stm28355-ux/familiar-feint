@@ -402,45 +402,132 @@ export function drawFamiliar(ctx, famId, P, x, y, scale, face) {
 }
 
 // ── 場の背景 ──
-export function drawStage(ctx, w, h, ground, t) {
-  // A：ドットの闘技場（夕暮れ）
+// ── 試合の場：召喚術師ごと。空・遠くの形・床・舞う粒の組み合わせ ──
+export const PLACE_OF = { haruma: 'dojo', rio: 'arena', mina: 'workshop', noa: 'forest', seira: 'tower', luka: 'mirror', vald: 'throne', kuro: 'alley', gan: 'quarry', fuu: 'hill', tobi: 'cliff', rika: 'mirror', yomogi: 'forest', dai: 'hunt', kanna: 'workshop' };
+const PLACES = {
+  arena: { sky: ['#20184a', '#6a3c78', '#d9785a'], far: 'towers', farCol: '#2a1d4a', floor: ['#5a4232', '#6b4f3a'], edge: '#ffcf7a', motes: 'stars', stand: '#3c2758' },
+  dojo: { sky: ['#3a2618', '#5a3a22', '#7a5230'], far: 'shoji', farCol: '#e8d8b0', floor: ['#8a6a44', '#9a784e'], edge: '#c89a5a', motes: 'dust', stand: '#4a3020' },
+  workshop: { sky: ['#1c1a22', '#3a2e2a', '#7a4a2a'], far: 'gears', farCol: '#4a3a30', floor: ['#4a4448', '#56505a'], edge: '#ff9a3c', motes: 'sparks', stand: '#2e2628' },
+  forest: { sky: ['#0e2a24', '#24503a', '#6a9a5a'], far: 'trees', farCol: '#143a2a', floor: ['#3a5a2a', '#446a30'], edge: '#a8d870', motes: 'leaves', stand: '#1e3a24' },
+  tower: { sky: ['#0a0c24', '#2a2a5a', '#5a5a8a'], far: 'spire', farCol: '#3a3a72', floor: ['#4a4a5a', '#565668'], edge: '#fff3a8', motes: 'rain', stand: '#24244a' },
+  mirror: { sky: ['#1a2a4a', '#4a6a9a', '#a8d0f0'], far: 'mirrors', farCol: '#d4f1ff', floor: ['#8aa8c8', '#9ab8d8'], edge: '#ffffff', motes: 'glitter', stand: '#3a5070' },
+  throne: { sky: ['#1a0a14', '#4a1424', '#8a2a2a'], far: 'pillars', farCol: '#2a0e18', floor: ['#5a2a2a', '#6a3030'], edge: '#ffd25a', motes: 'embers', stand: '#3a1420' },
+  alley: { sky: ['#0c0a1a', '#1e1a36', '#3a2e52'], far: 'houses', farCol: '#16122a', floor: ['#3a3646', '#44404e'], edge: '#9a7cf0', motes: 'stars', stand: '#221e34' },
+  quarry: { sky: ['#4a6a8a', '#a8b8c8', '#e8d8b8'], far: 'rocks', farCol: '#8a8278', floor: ['#9a8a74', '#a89880'], edge: '#e8dcc0', motes: 'dust', stand: '#7a6e60' },
+  hill: { sky: ['#4a8ac8', '#8ac8e8', '#d8f0f0'], far: 'hills', farCol: '#6aa87a', floor: ['#5a9a4a', '#66a854'], edge: '#c8fff4', motes: 'wind', stand: '#4a8a5a' },
+  cliff: { sky: ['#e86a3a', '#f2a85a', '#ffe0a0'], far: 'clouds', farCol: '#ffd8b0', floor: ['#8a6a4a', '#9a7656'], edge: '#fff09a', motes: 'feathers', stand: '#6a4a3a' },
+  hunt: { sky: ['#3a2a1a', '#8a5a2a', '#e0a050'], far: 'pines', farCol: '#3a2a1a', floor: ['#6a5030', '#765a36'], edge: '#ffc59a', motes: 'leaves', stand: '#4a3420' },
+};
+
+export function drawStage(ctx, w, h, ground, t, place = 'arena') {
+  const S = PLACES[place] || PLACES.arena;
   const px = 4;
+  const R = (v) => Math.floor(v / px) * px;
   const g = ctx.createLinearGradient(0, 0, 0, ground);
-  g.addColorStop(0, '#20184a');
-  g.addColorStop(0.55, '#6a3c78');
-  g.addColorStop(1, '#d9785a');
+  g.addColorStop(0, S.sky[0]);
+  g.addColorStop(0.55, S.sky[1]);
+  g.addColorStop(1, S.sky[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
-  // 星
-  ctx.fillStyle = '#ffe9b8';
-  for (let i = 0; i < 40; i++) {
-    const sx = ((i * 97) % 331) / 331 * w;
-    const sy = ((i * 53) % 97) / 97 * ground * 0.45;
-    if ((i + Math.floor(t / 20)) % 7) ctx.fillRect(Math.floor(sx / px) * px, Math.floor(sy / px) * px, px, px);
+  const hs = (i) => ((i * 2654435761) >>> 0) % 1000 / 1000;
+  // 遠くの形
+  ctx.fillStyle = S.farCol;
+  const far = S.far;
+  if (far === 'towers' || far === 'houses') {
+    for (let i = 0; i < 9; i++) {
+      const bw = px * (6 + (i * 5) % 7) * (far === 'houses' ? 1.6 : 1);
+      const bh = px * (10 + (i * 11) % 18) * (far === 'houses' ? 0.8 : 1);
+      const bx = R((i / 9) * w) + px * 4;
+      ctx.fillRect(bx, ground - bh, bw, bh);
+      if (far === 'towers') ctx.fillRect(bx + bw / 2 - px, ground - bh - px * 3, px * 2, px * 3);
+      else { poly(ctx, [bx - px, ground - bh, bx + bw / 2, ground - bh - px * 5, bx + bw + px, ground - bh]); ctx.fill(); ctx.fillStyle = '#ffd86a'; if ((i + (t >> 6)) % 3) ctx.fillRect(bx + px * 2, ground - bh + px * 3, px * 2, px * 2); ctx.fillStyle = S.farCol; }
+    }
+  } else if (far === 'shoji') {
+    for (let x = 0; x < w; x += px * 30) {
+      ctx.fillStyle = S.farCol; ctx.fillRect(x + px * 2, ground * 0.25, px * 26, ground * 0.65);
+      ctx.fillStyle = '#7a5230';
+      for (let k = 0; k <= 26; k += 6.5) ctx.fillRect(x + px * 2 + R(k * px), ground * 0.25, px, ground * 0.65);
+      for (let k = 0; k <= 4; k++) ctx.fillRect(x + px * 2, R(ground * 0.25 + k * ground * 0.1625), px * 26, px);
+    }
+    ctx.fillStyle = '#3a2618'; ctx.fillRect(0, R(ground * 0.2), w, px * 3);
+  } else if (far === 'gears') {
+    for (let i = 0; i < 6; i++) {
+      const cx = (i + 0.5) / 6 * w, cy = ground * (0.35 + hs(i) * 0.4), r = px * (8 + (i % 3) * 5);
+      const rot = (t / 60) * (i % 2 ? 1 : -1);
+      for (let k = 0; k < 10; k++) { const a = rot + k / 10 * Math.PI * 2; ctx.fillRect(R(cx + Math.cos(a) * r) - px, R(cy + Math.sin(a) * r) - px, px * 3, px * 3); }
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.85, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = S.sky[1]; ctx.beginPath(); ctx.arc(cx, cy, r * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = S.farCol;
+    }
+  } else if (far === 'trees' || far === 'pines') {
+    for (let i = 0; i < 14; i++) {
+      const bx = R((i / 14) * w + hs(i) * 40), th = px * (18 + (i * 7) % 16);
+      ctx.fillRect(bx + px * 3, ground - th * 0.4, px * 2, th * 0.4);
+      if (far === 'pines') { for (let k = 0; k < 4; k++) { const ww = px * (10 - k * 2); ctx.fillRect(bx + px * 4 - ww / 2, ground - th * 0.4 - k * px * 4 - px * 4, ww, px * 4); } }
+      else { ctx.beginPath(); ctx.arc(bx + px * 4, ground - th * 0.6, px * (7 + (i % 3) * 2), 0, Math.PI * 2); ctx.fill(); }
+    }
+  } else if (far === 'spire') {
+    const cx = w * 0.5;
+    ctx.fillRect(R(cx - px * 8), R(ground * 0.15), px * 16, ground);
+    poly(ctx, [cx - px * 10, ground * 0.15, cx, ground * 0.02, cx + px * 10, ground * 0.15]); ctx.fill();
+    if ((t >> 4) % 9 === 0) { ctx.strokeStyle = '#fff3a8'; ctx.lineWidth = px; ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx - px * 6, ground * 0.05); ctx.lineTo(cx + px * 3, ground * 0.1); ctx.stroke(); }
+    ctx.fillStyle = '#fff3a8'; ctx.fillRect(R(cx - px), R(ground * 0.3), px * 2, px * 3);
+    ctx.fillStyle = S.farCol;
+    for (let i = 0; i < 8; i++) { const bx = R((i / 8) * w); if (Math.abs(bx - cx) > px * 20) ctx.fillRect(bx, ground - px * (6 + (i % 3) * 4), px * 14, px * 20); }
+  } else if (far === 'mirrors') {
+    for (let i = 0; i < 7; i++) {
+      const bx = R((i + 0.2) / 7 * w), bw = px * 12, bh = R(ground * 0.6);
+      ctx.fillStyle = '#5a7aa0'; ctx.fillRect(bx - px, ground - bh - px, bw + px * 2, bh + px);
+      ctx.fillStyle = S.farCol; ctx.fillRect(bx, ground - bh, bw, bh);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + px * 2, ground - bh + px * 2 + ((t / 4 + i * 9) % (bh / px)) * px * 0.5, px * 2, px * 6);
+    }
+  } else if (far === 'pillars') {
+    for (let i = 0; i < 6; i++) {
+      const bx = R((i + 0.5) / 6 * w) - px * 5;
+      ctx.fillRect(bx, R(ground * 0.12), px * 10, ground);
+      ctx.fillRect(bx - px * 2, R(ground * 0.12), px * 14, px * 3);
+      ctx.fillStyle = '#a82a2a'; ctx.fillRect(bx + px * 3, R(ground * 0.2), px * 4, R(ground * 0.45)); ctx.fillStyle = '#ffd25a'; ctx.fillRect(bx + px * 4, R(ground * 0.3), px * 2, px * 2); ctx.fillStyle = S.farCol;
+    }
+  } else if (far === 'rocks') {
+    for (let i = 0; i < 7; i++) { const bx = R((i / 7) * w), bh = px * (14 + (i * 7) % 20); poly(ctx, [bx - px * 4, ground, bx + px * 6, ground - bh, bx + px * 18, ground - bh + px * 4, bx + px * 26, ground]); ctx.fill(); }
+  } else if (far === 'hills') {
+    ctx.beginPath(); ctx.moveTo(0, ground);
+    for (let x = 0; x <= w; x += px * 2) ctx.lineTo(x, R(ground - px * 12 - Math.sin(x / 120) * px * 8 - Math.sin(x / 47) * px * 3));
+    ctx.lineTo(w, ground); ctx.fill();
+  } else if (far === 'clouds') {
+    ctx.globalAlpha = 0.8;
+    for (let i = 0; i < 6; i++) { const cx = R(((i / 6) * w + t * 0.2) % (w + 100) - 50), cy = R(ground * (0.25 + (i % 3) * 0.15)); for (let k = 0; k < 4; k++) ctx.fillRect(cx + k * px * 5, cy - (k % 2) * px * 3, px * 10, px * 4); }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#6a4a3a'; poly(ctx, [0, ground, 0, ground - px * 14, w * 0.12, ground - px * 10, w * 0.18, ground]); ctx.fill();
   }
-  // 遠くの塔
-  ctx.fillStyle = '#2a1d4a';
-  for (let i = 0; i < 9; i++) {
-    const bw = px * (6 + (i * 5) % 7);
-    const bh = px * (10 + (i * 11) % 18);
-    const bx = Math.floor((i / 9) * w / px) * px + px * 4;
-    ctx.fillRect(bx, ground - bh, bw, bh);
-    ctx.fillRect(bx + bw / 2 - px, ground - bh - px * 3, px * 2, px * 3);
+  // 舞う粒
+  const mo = S.motes;
+  for (let i = 0; i < 36; i++) {
+    let sx = hs(i) * w, sy = hs(i + 99) * ground * 0.8;
+    let col = '#ffe9b8';
+    if (mo === 'stars') { sy *= 0.5; if (!((i + (t >> 5)) % 7)) continue; }
+    else if (mo === 'dust') { col = 'rgba(255,240,200,0.45)'; sx = (sx + t * 0.15) % w; }
+    else if (mo === 'sparks') { if (i > 14) break; col = '#ffb36b'; sy = (ground - ((t * 1.2 + i * 37) % ground)); }
+    else if (mo === 'leaves') { if (i > 16) break; col = i % 2 ? '#a8d870' : '#e0a050'; sy = (sy + t * 0.6) % ground; sx = (sx + Math.sin((t + i * 20) / 30) * 20 + w) % w; }
+    else if (mo === 'rain') { col = 'rgba(180,200,255,0.5)'; sy = (sy + t * 6) % ground; ctx.fillStyle = col; ctx.fillRect(R(sx), R(sy), 2, px * 3); continue; }
+    else if (mo === 'glitter') { if ((i + (t >> 3)) % 5) continue; col = '#ffffff'; }
+    else if (mo === 'embers') { if (i > 18) break; col = i % 2 ? '#ffd25a' : '#ff6a3a'; sy = ground - ((t * 0.8 + i * 41) % ground); }
+    else if (mo === 'wind') { if (i > 10) break; col = 'rgba(255,255,255,0.6)'; sx = (sx + t * 3) % w; ctx.fillStyle = col; ctx.fillRect(R(sx), R(sy), px * 6, px / 2); continue; }
+    else if (mo === 'feathers') { if (i > 10) break; col = '#fff6e0'; sy = (sy + t * 0.4) % ground; }
+    ctx.fillStyle = col;
+    ctx.fillRect(R(sx), R(sy), px, px);
   }
   // 客席の段
-  ctx.fillStyle = '#3c2758';
+  ctx.fillStyle = S.stand;
   ctx.fillRect(0, ground - px * 6, w, px * 6);
-  ctx.fillStyle = '#4e3370';
-  for (let x = 0; x < w; x += px * 4) ctx.fillRect(x, ground - px * 6, px * 2, px);
-  // 床のタイル
+  // 床
   for (let y = ground; y < h; y += px * 4) {
     for (let x = 0; x < w; x += px * 8) {
       const odd = ((y - ground) / (px * 4)) % 2;
-      ctx.fillStyle = (x / (px * 8) + odd) % 2 ? '#5a4232' : '#6b4f3a';
+      ctx.fillStyle = (x / (px * 8) + odd) % 2 ? S.floor[0] : S.floor[1];
       ctx.fillRect(x + (odd ? px * 4 : 0), y, px * 8, px * 4);
     }
   }
-  ctx.fillStyle = '#ffcf7a';
+  ctx.fillStyle = S.edge;
   ctx.fillRect(0, ground, w, px);
 }
 
@@ -576,5 +663,94 @@ export function drawFace(ctx, p, x, y, size) {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(faceCv, x, y, size, size);
+  ctx.restore();
+}
+
+// ── 技の見せ方：技の段ごとに、使い魔の前に出す絵（ドットの粒で描く） ──
+// f: 戦う者、x,y: 足元の画面の位置、u: 1単位の画素、ph: 技の段（0 出だし・1 本体・2 戻り）、t: 技の刻み
+export function drawMoveFx(ctx, f, x, y, u, ph, t, frame) {
+  const m = f.act ? f.act.m : null;
+  const P = famPal(f.fam.id);
+  const px = Math.max(2, Math.round(u * 40));
+  const dot = (ux, uy, col, s = 1) => { ctx.fillStyle = col; ctx.fillRect(Math.round((x + f.face * ux * u) / px) * px, Math.round((y - uy * u) / px) * px, px * s, px * s); };
+  const hash = (i) => ((i * 2654435761) >>> 0) % 1000 / 1000;
+  ctx.save();
+  if (f.mode === 'hover') {
+    for (let i = 0; i < 6; i++) {
+      const a = (frame / 6 + i) % 6 / 6;
+      dot((hash(i) - 0.5) * 400, -60 - a * 260, i % 2 ? P.glow : P.light);
+    }
+  }
+  if (!m) { ctx.restore(); return; }
+  const id = m.id || '';
+  if (id === 'nebari' && ph === 1) {
+    // 根張り：足元の根と緑の壁
+    for (let i = 0; i < 8; i++) dot(-260 + i * 75, -20 - (i % 3) * 20, i % 2 ? '#5a3a20' : '#7a5a3a');
+    ctx.globalAlpha = 0.5;
+    for (let j = 0; j < 9; j++) dot(330, 100 + j * 100, (j + (frame >> 3)) % 2 ? '#8fc45a' : '#d8f5a8');
+  }
+  const hb = m.hits && m.hits[0] ? m.hits[0].box : null;
+  if (ph === 0 && m.atk && t > 1) {
+    // 出だし：使い魔の色の粒が集まる
+    for (let i = 0; i < 4; i++) {
+      const r = 300 * (1 - (t % 8) / 8);
+      const a = (i / 4) * Math.PI * 2 + t / 5;
+      dot(Math.cos(a) * r, 550 + Math.sin(a) * r, P.glow);
+    }
+  }
+  if (id === 'hinoiki' && ph === 1) {
+    // 火の息：口から前へ広がる炎
+    const reach = 150 + Math.min(1, (t - m.s) / 8) * 1550;
+    for (let i = 0; i < 46; i++) {
+      const d = hash(i + t * 13) * reach;
+      const spread = 80 + d * 0.22;
+      const yy = 620 + (hash(i * 7 + t) - 0.5) * spread * 2;
+      const col = d < reach * 0.35 ? '#fff4b0' : d < reach * 0.7 ? P.fire : '#ff6a2a';
+      dot(150 + d, yy, col, d > reach * 0.8 ? 1 : 2);
+    }
+  } else if (id === 'hinoiki' && ph === 0) {
+    for (let i = 0; i < 3; i++) dot(220 + i * 40, 680 + ((t + i * 3) % 6) * 18, '#ffd25a');
+  } else if (id === 'yaritsuki' && ph === 1) {
+    ctx.globalAlpha = 0.9;
+    for (let ux = 300; ux < 1750; ux += 60) dot(ux, 600, ux > 1500 ? '#ffffff' : P.fire);
+    dot(1760, 640, '#ffffff'); dot(1760, 560, '#ffffff');
+  } else if ((id === 'haraiage' || id === 'tsubasauchi') && ph === 1) {
+    for (let i = 0; i < 10; i++) { const a = -0.3 + (i / 10) * 1.9; dot(Math.cos(a) * 650, 450 + Math.sin(a) * 650, i > 6 ? '#ffffff' : P.glow); }
+  } else if ((id === 'obibarai' || id === 'ashibarai') && ph === 1) {
+    for (let i = 0; i < 10; i++) dot(150 + i * 90, 60 + Math.sin(i / 3) * 40, i % 2 ? P.glow : P.light);
+  } else if (id === 'hikkaki' && ph === 1) {
+    const k3 = Math.floor((t - m.s) / 5);
+    for (let s = 0; s < 3; s++) for (let i = 0; i < 6; i++) dot(450 + i * 80 + k3 * 40, 850 - i * 90 - s * 60 + k3 * 30, '#e6defa');
+  } else if (id === 'tosshin' && ph === 1) {
+    for (let i = 0; i < 8; i++) dot(-250 - hash(i + t) * 500, 40 + hash(i * 3 + t) * 200, '#c8b090');
+    ctx.globalAlpha = 0.6;
+    for (let i = 0; i < 5; i++) dot(-400 - i * 120, 300 + i * 120, '#ffffff');
+  } else if (id === 'fumitsuke' && ph >= 1 && !f.air) {
+    for (let i = 0; i < 12; i++) dot(-500 + i * 90 + 400, 10 + (i % 2) * 30, '#c8b090');
+  } else if (id === 'kyukouka' && ph === 1) {
+    ctx.globalAlpha = 0.8;
+    for (let i = 1; i < 6; i++) dot(-i * 110, 300 + i * 110, P.glow);
+  } else if (id === 'kagamigaeshi' && ph === 1) {
+    // 鏡返し：前に鏡の板
+    for (let j = 0; j < 10; j++) dot(380, 80 + j * 95, (j + (t >> 1)) % 3 ? '#d4f1ff' : '#ffffff');
+    ctx.globalAlpha = 0.35;
+    for (let j = 0; j < 10; j++) dot(420, 80 + j * 95, '#7ec8f2');
+  } else if ((id === 'kamae' || id === 'atemi' || id === 'dollkamae') && ph === 1) {
+    ctx.globalAlpha = 0.8;
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 + frame / 10; dot(Math.cos(a) * 420, 520 + Math.sin(a) * 520, P.glow); }
+  } else if ((id === 'matataki' || id === 'surinuke') && ph <= 1) {
+    for (let i = 0; i < 8; i++) dot((hash(i + t) - 0.5) * 600, hash(i * 5 + t) * 1000, i % 2 ? '#ffffff' : P.glow);
+  } else if (id === 'tatesusumi' && ph === 1) {
+    ctx.globalAlpha = 0.85;
+    for (let j = 0; j < 7; j++) dot(360, 300 + j * 95, j % 2 ? '#ffe3a3' : '#fff4d8');
+  } else if (id === 'tsurumuchi' && ph === 1 && hb) {
+    for (let ux = 200; ux < hb[1]; ux += 70) dot(ux, 550 + Math.sin(ux / 120 + t) * 50, ux % 140 ? '#8fc45a' : '#5a8a3a');
+  } else if (id === 'habataki' && ph <= 1) {
+    for (let i = 0; i < 4; i++) dot(300 + hash(i + t) * 300, 400 + hash(i * 9 + t) * 500, '#fff09a');
+  } else if (m.kind === 'strike' && ph === 1 && hb && !m.air) {
+    // ふつうの打撃：小さな振りの弧
+    ctx.globalAlpha = 0.85;
+    for (let i = 0; i < 6; i++) { const a = -0.9 + (i / 6) * 1.6; dot(250 + Math.cos(a) * (hb[1] - 300) * 0.8, 600 + Math.sin(a) * 260, '#ffffff'); }
+  }
   ctx.restore();
 }

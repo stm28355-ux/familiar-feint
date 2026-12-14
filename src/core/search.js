@@ -13,8 +13,8 @@ export function rng(seed) {
   };
 }
 
-const JUDGES = ['dist', 'dist', 'dist', 'omove', 'omove', 'oheight', 'proj', 'result', 'myen', 'count', 'wall', 'oen', 'hp'];
-const ACTS = ['walk', 'walk', 'strike', 'strike', 'guard', 'jump', 'crouch', 'sp', 'sp', 'sp', 'cut', 'cut', 'wait'];
+const JUDGES = ['dist', 'dist', 'dist', 'omove', 'omove', 'oheight', 'proj', 'result', 'myen', 'count', 'wall', 'oen', 'hp', 'time'];
+const ACTS = ['walk', 'walk', 'strike', 'strike', 'guard', 'jump', 'crouch', 'sp', 'sp', 'sp', 'cut', 'cut', 'wait', 'flip'];
 
 function randVal(t, R) {
   const d = CHIPS[t];

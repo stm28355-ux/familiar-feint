@@ -1,6 +1,8 @@
 // 物語（C12・C13）：稽古6 → メイン6（間にサイド8）。画面なしで使える表と、進み具合から開く物を出す関数
 import { parseGrid } from './program.js';
 import { BOTS } from './bots.js';
+import { STRONG } from './strong.js';
+import { decodeProgram } from './program.js';
 
 // 召喚術師（顔はコードで描く。hair 髪の色・style 髪形・skin 肌・eye 目・acc 飾り）
 export const PEOPLE = {
@@ -195,3 +197,18 @@ export function starsOf(match, res, manaUsed) {
   if (manaUsed <= match.star3) n++;
   return n;
 }
+
+// クリアの後の本気の再戦：メインとサイドの全員。魔力 100、相手は本気の術式
+export const REMATCH_IDS = MATCHES.filter((m) => m.kind !== 't').map((m) => m.id);
+export function rematchOf(id) {
+  const m = MATCH[id];
+  const strong = STRONG[m.opp.fam];
+  const opp = strong ? decodeProgram(strong) : null;
+  return {
+    ...m, id: 'r-' + id, base: id, kind: 'r', title: '本気：' + m.title.replace(/^(メイン|サイド)\d? ?/, ''), mana: 100, star3: 80, gives: null,
+    opp: opp ? { fam: opp.famId, board: { ...opp.board, name: '本気の' + (opp.board.name || '術式') } } : { ...m.opp, board: { ...m.opp.board, name: '本気の' + m.opp.board.name } },
+    talk: ['今度は手加減なしだ。全部の紋と、一番いい術式で行く。'],
+    after: ['……参った。君の術式は本物だ。'],
+  };
+}
+export function matchOf(id) { return id.startsWith('r-') ? rematchOf(id.slice(2)) : MATCH[id]; }

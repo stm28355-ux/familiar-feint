@@ -1,5 +1,5 @@
 // 物語の画面：地図・ひとこと・この試合の机の札・結果の★と開いた物
-import { MATCHES, MATCH, PEOPLE, UNLOCKS, progressOf, starsOf } from '../core/story.js';
+import { MATCHES, MATCH, PEOPLE, UNLOCKS, progressOf, starsOf, REMATCH_IDS, rematchOf, matchOf } from '../core/story.js';
 import { STORY_ANSWERS } from '../core/story-answers.js';
 import { FAMILIARS, CHIPS, manaOf, bonusOrbs } from '../core/data.js';
 import { cloneBoard, decodeProgram } from '../core/program.js';
@@ -7,7 +7,7 @@ import { drawFace, drawFamiliar, poseOf } from './art.js';
 import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
-const KIND = { t: '稽古', m: 'メイン', s: 'サイド' };
+const KIND = { t: '稽古', m: 'メイン', s: 'サイド', r: '本気' };
 
 export function faceCanvas(who, size = 56) {
   return `<canvas class="face" width="${size}" height="${size}" data-face="${who}"></canvas>`;
@@ -36,13 +36,13 @@ export function createStory(app) {
   S.render = () => {
     const p = app.prog();
     const card = (m) => {
-      const open = p.open.includes(m.id);
+      const open = m.kind === 'r' ? p.cleared : p.open.includes(m.id);
       const stars = app.story.stars[m.id] || 0;
       const who = PEOPLE[m.who];
       const reward = m.gives ? `<span class="tag gift">もらえる：${FAMILIARS[m.gives].name}</span>` : '';
       const opens = UNLOCKS[m.id] ? `<span class="tag">開く：${UNLOCKS[m.id].map((k) => CHIPS[k].name).join('・')}</span>` : '';
       return `<button class="mcard k-${m.kind}${open ? '' : ' locked'}${stars ? ' won' : ''}" data-match="${m.id}" ${open ? '' : 'disabled'}>
-        <div class="mc-top">${open ? faceCanvas(m.who, 44) : '<span class="lock">？</span>'}<div><small>${KIND[m.kind]}</small><b>${open ? m.title.replace(/^(稽古|メイン|サイド)\d? ?/, '') : '……'}</b><small>${open ? who.name : ''}</small></div></div>
+        <div class="mc-top">${open ? faceCanvas(m.who, 44) : '<span class="lock">？</span>'}<div><small>${KIND[m.kind]}</small><b>${open ? m.title.replace(/^(稽古|メイン|サイド|本気：)\d? ?/, '') : '……'}</b><small>${open ? who.name : ''}</small></div></div>
         <div class="mc-bot">${open ? `<canvas width="40" height="40" data-famicon="${m.opp.fam}"></canvas>` : ''}<span class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></span><span class="mana-lim">魔力 ${m.mana}</span></div>
         ${open ? `<div class="mc-tags">${reward}${opens}</div>` : ''}
       </button>`;
@@ -51,20 +51,22 @@ export function createStory(app) {
     const mains = MATCHES.filter((m) => m.kind === 'm');
     const sides = MATCHES.filter((m) => m.kind === 's');
     const total = Object.values(app.story.stars).reduce((s, v) => s + v, 0);
+    const rem = REMATCH_IDS.map(rematchOf);
+    const maxStars = (MATCHES.length + (p.cleared ? rem.length : 0)) * 3;
     $('map').innerHTML = `
       <div class="map-head"><div><b>物語</b><span class="hint">勝つと紋・盤・使い魔が増える。負けても何もなくならない。</span></div>
-        <div class="map-stat">集めた★ <b>${total}</b> / ${MATCHES.length * 3}　使い魔 <b>${p.owned.length}</b> / 10　渡せる魔力 <b>${p.mana}</b></div></div>
+        <div class="map-stat">集めた★ <b>${total}</b> / ${maxStars}　使い魔 <b>${p.owned.length}</b> / 10　渡せる魔力 <b>${p.mana}</b></div></div>
       <h3 class="map-row-h">稽古（師匠ハルマ）</h3><div class="map-row">${t.map(card).join('')}</div>
       <h3 class="map-row-h">メイン（学院の術師たち）</h3><div class="map-row">${mains.map(card).join('')}</div>
       <h3 class="map-row-h">サイド（勝つと使い魔がもらえる）</h3><div class="map-row">${sides.map(card).join('')}</div>
-      ${p.cleared ? '<div class="clear-box"><b>クリア！</b> 机の「試し場」で、全員の術式と本気の術式に挑める。対戦では文字列を貼って戦える。</div>' : ''}`;
+      ${p.cleared ? `<div class="clear-box"><b>クリア！</b> 全員と本気で再戦できる（すべての使い魔・魔力100）。試し場では AI の術式とも戦える。対戦では文字列を貼って戦える。</div><h3 class="map-row-h">本気の再戦</h3><div class="map-row">${rem.map(card).join('')}</div>` : ''}`;
     paintFaces($('map'));
     $('map').querySelectorAll('[data-match]').forEach((b) => { b.onclick = () => S.choose(b.dataset.match); });
   };
 
   // 試合を選ぶ → ひとこと → 机へ
   S.choose = (id) => {
-    const m = MATCH[id];
+    const m = matchOf(id);
     app.ctx = { match: id };
     const p = app.prog();
     if (!p.owned.includes(app.fam)) app.fam = 'fox';
@@ -90,7 +92,7 @@ export function createStory(app) {
   S.matchPanel = () => {
     const id = app.ctx && app.ctx.match;
     if (!id) return '';
-    const m = MATCH[id];
+    const m = matchOf(id);
     const P = PEOPLE[m.who];
     const issues = S.issues();
     const stars = app.story.stars[id] || 0;
@@ -113,7 +115,7 @@ export function createStory(app) {
   S.issues = () => {
     const id = app.ctx && app.ctx.match;
     if (!id) return [];
-    const m = MATCH[id];
+    const m = matchOf(id);
     const p = app.prog();
     const bd = app.boards[app.fam];
     const out = [];
@@ -128,7 +130,7 @@ export function createStory(app) {
   };
 
   S.start = () => {
-    const m = MATCH[app.ctx.match];
+    const m = matchOf(app.ctx.match);
     const bd = cloneBoard(app.boards[app.fam]);
     const a = { fam: app.fam, board: bd, name: bd.name || 'あなたの術式', you: true, bonus: bonusOrbs(app.fam, bd.size, 'normal', m.mana) };
     const b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, bonus: bonusOrbs(m.opp.fam, m.opp.board.size) };
@@ -138,9 +140,9 @@ export function createStory(app) {
 
   // お手本を机に写す（今の盤は戻せる）
   S.answer = () => {
-    const m = MATCH[app.ctx.match];
-    const src = m.answer ? { fam: m.answer.fam, board: m.answer.board } : STORY_ANSWERS[m.id] ? decodeProgram(STORY_ANSWERS[m.id]) : null;
-    if (!src) return;
+    const m = matchOf(app.ctx.match);
+    const src = m.kind === 'r' ? null : m.answer ? { fam: m.answer.fam, board: m.answer.board } : STORY_ANSWERS[m.id] ? decodeProgram(STORY_ANSWERS[m.id]) : null;
+    if (!src) { app.toast('本気の再戦にお手本はない'); return; }
     app.modal('お手本', `<p>この試合に勝てる術式の一つを、灯り狐の盤に写す。今の盤は Ctrl+Z で戻せる。</p><p class="hint">自分で考えたいときは閉じる。</p><div class="row" style="justify-content:center"><button class="btn primary" id="ans-ok">写す</button><button class="btn" id="ans-no">閉じる</button></div>`);
     $('ans-no').onclick = () => app.closeModal();
     $('ans-ok').onclick = () => {
@@ -161,7 +163,7 @@ export function createStory(app) {
     const f = app.fightStory;
     if (!f) return '';
     app.fightStory = null;
-    const m = MATCH[f.id];
+    const m = matchOf(f.id);
     const before = app.prog();
     const res = { winner: st.winner, hpPct: st.fighters.map((x) => Math.round((100 * x.hp) / x.maxHp)) };
     const got = starsOf(m, res, f.mana);

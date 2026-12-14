@@ -6,7 +6,7 @@ import { createDesk } from './desk.js';
 import { createArena } from './arena.js';
 import { createStory } from './story-ui.js';
 import { createExtra } from './extra.js';
-import { progressOf, MATCHES, MATCH, PEOPLE } from '../core/story.js';
+import { progressOf, MATCHES, MATCH, PEOPLE, matchOf } from '../core/story.js';
 import { GLOSSARY } from './text.js';
 import { drawStage, drawFamiliar, poseOf } from './art.js';
 import { setVolume, sfx } from './audio.js';
@@ -100,13 +100,13 @@ app.prog = () => progressOf(app.story);
 // 今使える紋：開いた紋＋稽古の最中ならその稽古で教わる紋
 app.chipsNow = () => {
   const s = new Set(app.prog().chips);
-  const m = app.ctx && app.ctx.match && MATCH[app.ctx.match];
+  const m = app.ctx && app.ctx.match && matchOf(app.ctx.match);
   if (m && m.teach) m.teach.forEach((c) => s.add(c));
   return s;
 };
 app.ownedList = () => FAMILIAR_ORDER.filter((id) => app.prog().owned.includes(id));
 // 渡せる魔力の上限：物語の試合はその試合の値、試し場は今の進み具合
-app.limit = () => (app.ctx && app.ctx.match ? MATCH[app.ctx.match].mana : app.prog().mana);
+app.limit = () => (app.ctx && app.ctx.match ? matchOf(app.ctx.match).mana : app.prog().mana);
 // 試し場の相手：稽古人形・勝った試合の相手（クリアの後は AI の術式も全部）
 app.trialOpps = () => {
   const p = app.prog();

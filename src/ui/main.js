@@ -203,8 +203,12 @@ desk.render();
 function title() {
   app.modal('', `<div class="title"><canvas id="title-cv" width="560" height="200"></canvas><h1>Familiar Feint</h1><p>使い魔に術式を書いて渡し、戦わせる。試合が始まったら、手は出せない。</p><div class="row" style="justify-content:center"><button class="btn primary" id="t-go">はじめる</button></div></div>`);
   const c = $('title-cv').getContext('2d');
-  drawStage(c, 560, 200, 170, 0);
-  ['fox', 'cat', 'golem', 'sylph', 'dragon'].forEach((id, i) => drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0, id), 70 + i * 105, 170, 1.6, 1));
+  drawStage(c, 560, 200, 176, 0, 'throne');
+  // 奥の列（まだ持っていない使い魔）と手前の列（最初の5体）。向かい合わせ
+  c.fillStyle = '#3a1420'; c.fillRect(300, 128, 260, 48); c.fillStyle = '#6a3030'; c.fillRect(300, 128, 260, 4); c.fillStyle = '#ffd25a'; c.fillRect(300, 128, 260, 2);
+  ['knight', 'thunder', 'mirror', 'tree', 'boar'].forEach((id, i) => drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0, id), 330 + i * 52, 128, 0.95, -1));
+  c.fillStyle = 'rgba(26,10,20,0.35)'; c.fillRect(0, 0, 560, 200);
+  ['fox', 'cat', 'golem', 'sylph', 'dragon'].forEach((id, i) => drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0, id), 50 + i * 62, 176, 1.25, 1));
   $('t-go').onclick = () => {
     app.started = true; app.save(); app.closeModal();
     story.talk('haruma', ['よく来た。ここは召喚術の学院じゃ。', '召喚術師は、試合の前に使い魔へ「術式」を書いて渡す。試合が始まったら、もう手は出せん。', 'まずは稽古じゃ。地図の「稽古1」を押してみなさい。'], () => app.show('map'));

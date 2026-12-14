@@ -64,7 +64,8 @@ export function score(fam, bd, opps, opt = {}) {
     if (r.winner === 0) { s += 1; if (r.reason === 'ko') ko++; } else if (r.winner < 0) s += 0.5;
     s += (r.hpPct[0] - r.hpPct[1]) / 1000;
   }
-  return s + ko * 0.05;
+  // 倒して勝つ術式を好む（時間切れの守り合いを減らす）
+  return s + ko * 0.15;
 }
 
 export function search(fam, size, opps, { iters = 300, seed = 1, init = null, opt = {}, allow = null } = {}) {

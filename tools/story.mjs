@@ -5,7 +5,8 @@ import { runFight } from '../src/core/fight.js';
 import { BOTS } from '../src/core/bots.js';
 import { FAMILIARS, bonusOrbs, manaOf } from '../src/core/data.js';
 import { search } from '../src/core/search.js';
-import { encodeProgram } from '../src/core/program.js';
+import { encodeProgram, decodeProgram } from '../src/core/program.js';
+import { STORY_ANSWERS } from '../src/core/story-answers.js';
 const answers = {};
 
 const useSearch = process.argv.includes('--search');
@@ -49,7 +50,12 @@ for (const m of MATCHES) {
       }
       if (found) { win += `／探すボット 勝ち（seed ${found.seed}、${(found.chk.ticks / 60).toFixed(1)}秒）`; answers[m.id] = encodeProgram('fox', found.r.board); }
       else { win += '／探すボット 負け'; bad++; }
-    } else if (!wins.length) bad++;
+    } else {
+      const sa = STORY_ANSWERS[m.id] && decodeProgram(STORY_ANSWERS[m.id]);
+      const ok = sa && fight({ fam: sa.famId, board: sa.board }, m.opp, m.mana).winner === 0;
+      win += ok ? '／置いた答え 勝ち' : '／置いた答え 負け';
+      if (!ok) bad++;
+    }
   }
   console.log(`${m.id.padEnd(3)} ${m.title.padEnd(14)} ${win}${notes.length ? '  ★' + notes.join('・') : ''}`);
   save.stars[m.id] = 1;

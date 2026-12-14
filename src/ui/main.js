@@ -135,13 +135,13 @@ app.startFight = (a, oppId) => {
   let b;
   if (String(oppId).startsWith('m:')) {
     const m = MATCH[oppId.slice(2)];
-    b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, place: PLACE_OF[m.who] };
+    b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, place: PLACE_OF[m.who], who: PEOPLE[m.who].name.replace(/^.*の/, '') };
   } else {
     const bot = botById(oppId) || DUMMY;
     b = { fam: bot.fam, board: cloneBoard(bot.board), name: bot.name };
   }
   if (a.bonus === undefined) a.bonus = bonusOrbs(a.fam, a.board.size, 'normal', app.limit());
-  b.bonus = bonusOrbs(b.fam, b.board.size);
+  b.bonus = bonusOrbs(b.fam, b.board.size, 'normal', String(oppId).startsWith('m:') ? MATCH[oppId.slice(2)].mana : 100);
   const pq = new URLSearchParams(location.search).get('place');
   if (pq) b.place = pq;
   app.fightStory = null;

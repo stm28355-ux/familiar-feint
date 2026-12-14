@@ -113,7 +113,7 @@ export function createDesk(app) {
     const left = lim - total;
     const plus = bonusOrbs(app.fam, size, 'normal', lim);
     $('mana').innerHTML = `<div class="mana-bar" title="魔力：使い魔 ${f.mana} ＋ 盤 ${bc}。上限 ${lim}"><i style="width:${f.mana}%;background:${f.color}"></i><i style="width:${bc}%;background:#8a84a8"></i><i style="width:${Math.max(0, left)}%;background:repeating-linear-gradient(45deg,#1f5a3a 0 6px,#26704a 6px 12px)"></i></div>
-      <span class="mana-txt${left < 0 ? ' over' : ''}">魔力 <b>${total}</b> / ${lim}　気力 ${'<i class="orb"></i>'.repeat(f.orbs)}${'<i class="orb plus"></i>'.repeat(plus)}</span>
+      <span class="mana-txt${left < 0 ? ' over' : ''}">魔力 <b>${total}</b> / ${lim}<small class="mana-why">（使い魔 ${f.mana}＋盤 ${bc}。紋はいくつ置いても同じ）</small>　気力 ${'<i class="orb"></i>'.repeat(f.orbs)}${'<i class="orb plus"></i>'.repeat(plus)}</span>
       <span class="mana-txt" title="1刻みに読む紋の数">読む ${BOARDS[size].reads}</span>`;
   }
 
@@ -202,7 +202,19 @@ export function createDesk(app) {
         st.sel = i; st.kind = 'w'; render(); return;
       }
       const isJ = CHIPS[t.t].cat === 'judge';
-      bd.cells[i] = { t: t.t, v: t.v, a: cur ? cur.a : 1, b: cur ? cur.b : isJ ? 2 : 1 };
+      const sameKind = cur && cur.t !== 'start' && (CHIPS[cur.t].cat === 'judge') === isJ;
+      let a, b;
+      if (sameKind) { a = cur.a; b = cur.b; } else {
+        // 初めの向き：空いている隣（右→下→左→上）。○ と × は別の向き
+        const n = bd.size, r = Math.floor(i / n), q = i % n;
+        const free = (d) => { const rr = r + [-1, 0, 1, 0][d], qq = q + [0, 1, 0, -1][d]; return rr >= 0 && rr < n && qq >= 0 && qq < n && !bd.cells[rr * n + qq]; };
+        const pref = [1, 2, 3, 0];
+        a = pref.find(free) ?? 1;
+        b = [2, 1, 3, 0].find((d) => d !== a && free(d)) ?? [2, 1, 3, 0].find((d) => d !== a);
+        if (!isJ) b = a;
+      }
+      if (isJ && a === b) b = [2, 1, 3, 0].find((d) => d !== a);
+      bd.cells[i] = { t: t.t, v: t.v, a, b };
       st.sel = i;
       st.kind = 'y';
       setBoard(bd);

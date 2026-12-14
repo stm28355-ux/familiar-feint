@@ -43,7 +43,7 @@ export function createStory(app) {
       const reward = m.gives ? `<span class="tag gift">もらえる：${FAMILIARS[m.gives].name}</span>` : '';
       const opens = UNLOCKS[m.id] ? `<span class="tag">開く：${UNLOCKS[m.id].map((k) => CHIPS[k].name).join('・')}</span>` : '';
       return `<button class="mcard k-${m.kind}${open ? '' : ' locked'}${stars ? ' won' : ''}" data-match="${m.id}" ${open ? '' : 'disabled'}>
-        <div class="mc-top">${open ? faceCanvas(m.who, 44) : '<span class="lock">？</span>'}<div><small>${KIND[m.kind]}</small><b>${open ? m.title.replace(/^(稽古|メイン|サイド|本気：)\d? ?/, '') : '……'}</b><small>${open ? who.name : ''}</small></div></div>
+        <div class="mc-top">${open ? faceCanvas(m.who, 44) : '<span class="lock">？</span>'}<div><small>${m.kind === 'r' ? KIND.r : m.title.split(' ')[0]}</small><b>${open ? m.title.replace(/^(稽古|メイン|サイド|本気：)\d? ?/, '') : '……'}</b><small>${open ? who.name : ''}</small></div></div>
         <div class="mc-bot">${open ? `<canvas class="mc-place" width="104" height="44" data-famicon="${m.opp.fam}" data-place="${PLACE_OF[m.who]}"></canvas>` : ''}<span class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></span><span class="mana-lim">魔力 ${m.mana}</span></div>
         ${open ? `<div class="mc-tags">${reward}${opens}</div>` : ''}
       </button>`;
@@ -134,7 +134,7 @@ export function createStory(app) {
     const m = matchOf(app.ctx.match);
     const bd = cloneBoard(app.boards[app.fam]);
     const a = { fam: app.fam, board: bd, name: bd.name || 'あなたの術式', you: true, bonus: bonusOrbs(app.fam, bd.size, 'normal', m.mana) };
-    const b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, bonus: bonusOrbs(m.opp.fam, m.opp.board.size), place: PLACE_OF[m.who] };
+    const b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, who: PEOPLE[m.who].name.replace(/^.*の/, ''), bonus: bonusOrbs(m.opp.fam, m.opp.board.size, 'normal', m.mana), place: PLACE_OF[m.who] };
     app.fightStory = { id: m.id, mana: manaOf(app.fam, bd.size) };
     app.launch(a, b);
   };

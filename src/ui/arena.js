@@ -85,7 +85,7 @@ export function createArena(app) {
       if (A.band[k].length > 280) A.band[k].shift();
     });
     for (const e of st.events) onEvent(e);
-    if (st.over && !A.done) { A.done = true; setTimeout(showResult, 700); }
+    if (st.over && !A.done) { A.done = true; A.pop = []; setTimeout(showResult, 700); }
   }
 
   const k = () => cv.width / A.st.W;
@@ -204,25 +204,8 @@ export function createArena(app) {
     for (const f of A.fx) { drawFx(ctx, f, Math.max(0.8, kk * 7.5)); f.age++; }
     drawHud(st);
     drawBand();
-    if (st.over) drawEnd(st, W, H);
   }
 
-  // 試合の終わりの大きな文字
-  function drawEnd(st, W, H) {
-    const txt = st.reason === 'ko' ? '倒した！' : '時間切れ';
-    ctx.save();
-    ctx.fillStyle = 'rgba(10,8,20,0.35)';
-    ctx.fillRect(0, H * 0.3, W, H * 0.3);
-    ctx.font = `bold ${Math.round(H * 0.16)}px "M PLUS Rounded 1c", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = '#2a1430';
-    ctx.strokeText(txt, W / 2, H * 0.45);
-    ctx.fillStyle = st.winner < 0 ? '#cfe4ff' : '#ffd25a';
-    ctx.fillText(txt, W / 2, H * 0.45);
-    ctx.restore();
-  }
 
   function drawHud(st) {
     const W = cv.width;
@@ -240,7 +223,7 @@ export function createArena(app) {
       ctx.font = 'bold 14px sans-serif';
       ctx.fillStyle = pal.base;
       ctx.textAlign = i === 0 ? 'left' : 'right';
-      ctx.fillText(`${f.fam.name}`, i === 0 ? x0 : x0 + bw, 25);
+      ctx.fillText(`${f.fam.name}（${who(i)}）`, i === 0 ? x0 : x0 + bw, 25);
       ctx.fillStyle = '#ece6d6';
       ctx.font = '12px sans-serif';
       ctx.fillText(`${f.hp}`, i === 0 ? x0 + bw : x0, 25);
@@ -294,7 +277,7 @@ export function createArena(app) {
       ctx.fillRect(0, cv.height / 2 - 34, W, 60);
       ctx.fillStyle = '#ffe08a';
       ctx.font = 'bold 34px sans-serif';
-      const txt = st.winner < 0 ? '引き分け' : `${st.fighters[st.winner].fam.name}の勝ち`;
+      const txt = st.winner < 0 ? '引き分け' : `${A.specs[st.winner].you || A.specs[st.winner].who ? who(st.winner) : st.fighters[st.winner].fam.name}の勝ち`;
       ctx.fillText(`${st.reason === 'ko' ? '' : '時間切れ　'}${txt}`, W / 2, cv.height / 2 + 8);
     }
     $('a-info').textContent = `${(st.t / C.TPS).toFixed(1)}秒`;
@@ -329,17 +312,20 @@ export function createArena(app) {
     for (let s = 0; s < n; s += 60) { bctx.beginPath(); bctx.moveTo(W - s * w, 0); bctx.lineTo(W - s * w, H); bctx.stroke(); }
   }
 
+  // 呼び名：自分は「あなた」、物語の相手は召喚術師の名前、ほかは使い魔の名前
+  function who(k) { const s = A.specs[k]; return s.you ? 'あなた' : s.who || s.name || FAMILIARS[s.fam].name; }
+
   function showResult() {
     const st = A.st;
     if (!st) return;
     const [a, b] = st.fighters;
-    const name = (k) => `${FAMILIARS[A.specs[k].fam].name}（${A.specs[k].name || ''}）`;
+    const name = (k) => (A.specs[k].you || A.specs[k].who ? `${who(k)}の${FAMILIARS[A.specs[k].fam].name}` : `${FAMILIARS[A.specs[k].fam].name}（${who(k)}）`);
     const head = st.winner < 0 ? '引き分け' : `${name(st.winner)}の勝ち`;
     const extra = app.storyUI.result(st);
     if (app.fightVs) { app.fightVs = false; app.record(st, 'vs'); app.save(); }
     const next = !!app.storyUI.afterTalk;
-    app.modal('試合の結果', `<div class="result"><canvas id="res-art" width="560" height="150"></canvas><div class="big">${head}</div><p>${st.reason === 'ko' ? '倒した' : '時間切れ（残りの体力の割合）'}・${(st.t / C.TPS).toFixed(1)}秒</p>${extra}
-      <table><tr><th></th><th>${FAMILIARS[A.specs[0].fam].name}</th><th>${FAMILIARS[A.specs[1].fam].name}</th></tr>
+    app.modal('試合の結果', `<div class="result"><canvas id="res-art" width="560" height="150"></canvas><div class="big">${head}</div><p>${st.reason === 'ko' ? (st.winner >= 0 ? `${who(1 - st.winner)}が倒れた` : '両方倒れた') : '時間切れ（残りの体力の割合で決める）'}・${(st.t / C.TPS).toFixed(1)}秒</p>${extra}
+      <table><tr><th></th><th>${who(0)}</th><th>${who(1)}</th></tr>
       <tr><td>体力</td><td>${a.hp} / ${a.maxHp}</td><td>${b.hp} / ${b.maxHp}</td></tr>
       <tr><td>当てた回数</td><td>${a.stats.hits}</td><td>${b.stats.hits}</td></tr>
       <tr><td>最大のつなぎ</td><td>${a.stats.maxCombo}</td><td>${b.stats.maxCombo}</td></tr>

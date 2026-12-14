@@ -12,7 +12,7 @@ const answers = {};
 const useSearch = process.argv.includes('--search');
 const used = (bd) => new Set(bd.cells.filter(Boolean).map((c) => c.t));
 const spec = (fam, board, limit = 100, hp) => ({ fam, board, hp, bonus: bonusOrbs(fam, board.size, 'normal', limit) });
-const fight = (a, b, limit) => runFight(spec(a.fam, a.board, limit), spec(b.fam, b.board, 100, b.hp));
+const fight = (a, b, limit) => runFight(spec(a.fam, a.board, limit), spec(b.fam, b.board, limit, b.hp));
 let bad = 0;
 let prevAnswer = null;
 const save = { stars: {} };

@@ -15,7 +15,7 @@ test('物語の試合はどれも、その時開いている紋だけのお手�
     assert.ok(ans, `${m.id} にお手本がない`);
     for (const c of used(ans.board)) assert.ok(chips.has(c), `${m.id} のお手本に開いていない紋 ${c}`);
     if (m.kind !== 't') for (const c of used(m.opp.board)) assert.ok(chips.has(c), `${m.id} の相手に開いていない紋 ${c}`);
-    const r = runFight({ fam: ans.fam, board: ans.board, bonus: bonusOrbs(ans.fam, ans.board.size, 'normal', m.mana) }, { fam: m.opp.fam, board: m.opp.board, hp: m.opp.hp, bonus: bonusOrbs(m.opp.fam, m.opp.board.size) });
+    const r = runFight({ fam: ans.fam, board: ans.board, bonus: bonusOrbs(ans.fam, ans.board.size, 'normal', m.mana) }, { fam: m.opp.fam, board: m.opp.board, hp: m.opp.hp, bonus: bonusOrbs(m.opp.fam, m.opp.board.size, 'normal', m.mana) });
     assert.equal(r.winner, 0, `${m.id} のお手本が勝てない（${r.reason}）`);
   }
 });

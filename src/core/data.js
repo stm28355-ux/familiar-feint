@@ -14,8 +14,8 @@ export const C = {
   MID: 3000,          // これ以下なら「中」、それより上は「遠い」
   WALL_ZONE: 1000,    // 壁から 1体分
   START_GAP: 2200,
-  PROJ_NEAR: 2000,    // 飛んでくる物が「近い」
-  JUMP_VY: 85,
+  PROJ_NEAR: 1400,    // 飛んでくる物が「近い」（前へ跳べば越えられる長さ）
+  JUMP_VY: 95,
   GRAVITY: 5,
   JUMP_VX: 30,
   JUMP_BACK_VX: 26,
@@ -108,7 +108,7 @@ export const FAMILIARS = {
   },
   sylph: {
     id: 'sylph', name: '風の精', mana: 40, hp: 95, orbs: 10, regen: 36, color: '#5fd6c4', glow: '#c8fff4',
-    walk: 26, back: 22, style: '空中', jumpVy: 92, gravity: 4,
+    walk: 26, back: 22, style: '空中', jumpVy: 100, gravity: 4,
     strike: strike({ s: 5, r: 10, reach: 950, dmg: 6 }),
     air: airStrike({ dmg: 7, reach: 850 }),
     sp: [
@@ -215,6 +215,23 @@ export const FAMILIARS = {
       { id: 'onagenage', kind: 'throw', name: '尾の投げ', short: 'しっぽで巻いて投げる', cost: 2, atk: true, where: 'ground',
         s: 7, a: 3, r: 20,
         hits: [{ f: 7, len: 3, box: [150, 950, 0, 1000], dmg: 17, throw: true, kd: true }] },
+    ],
+  },
+  // 稽古人形（物語の稽古の相手。持てない）
+  doll: {
+    id: 'doll', name: '稽古人形', mana: 30, hp: 70, orbs: 8, regen: 44, color: '#c8a27a', glow: '#ffe0b0',
+    walk: 22, back: 18, style: '稽古', npc: true,
+    strike: strike({ s: 4, r: 16, reach: 950, dmg: 6 }),
+    air: airStrike({ dmg: 6 }),
+    sp: [
+      { id: 'kidama', kind: 'proj', name: '木の玉', short: 'ゆっくり飛ぶ玉', cost: 2, atk: true, where: 'ground',
+        s: 14, a: 2, r: 22,
+        proj: { f: 14, x: 450, box: [-200, 200, 300, 700], vx: 35, range: 6500, dmg: 8, chip: orb(1), hs: 18, bs: 12, lv: 'mid' } },
+      { id: 'dollkamae', kind: 'counter', name: '受けの構え', short: '打撃を受けて返す', cost: 2, atk: true, where: 'ground',
+        s: 3, a: 24, r: 18, counter: { dmg: 10 } },
+      { id: 'ashibarai', kind: 'strike', name: '足払い', short: '足元を払う', cost: 2, atk: true, cancel: false, where: 'ground', crouch: true,
+        s: 8, a: 4, r: 16,
+        hits: [{ f: 8, len: 4, box: [150, 1100, 0, 300], dmg: 8, chip: orb(0.5), hs: 18, bs: 12, lv: 'low' }] },
     ],
   },
 };

@@ -123,3 +123,10 @@ test('9×9 の下の行へのワープと、名前の危ない字', () => {
   assert.ok(!/[<>]/.test(d.board.name));
   assert.ok(d.board.name.length <= 12);
 });
+
+test('跳ぶの紋で本当に跳ぶ（地面を離れる）', () => {
+  const st = createFight({ fam: 'fox', board: parseGrid(['S>  j:0>'], 'x') }, { fam: 'fox', board: parseGrid(['S>  .'], 'y') });
+  let maxY = 0;
+  for (let t = 0; t < 40; t++) { stepFight(st); maxY = Math.max(maxY, st.fighters[0].y); }
+  assert.ok(maxY > 300, `高さ ${maxY}`);
+});

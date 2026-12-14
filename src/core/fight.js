@@ -3,7 +3,7 @@
 import { C, FAMILIARS, BOARDS, CHIPS } from './data.js';
 import { nextIndex, startIndex } from './program.js';
 
-const JUMP = { kind: 'jump', name: '跳ぶ', cost: 1, atk: false, jump: true, s: C.PREJUMP, a: 0, r: 0 };
+const JUMP = { kind: 'jump', name: '跳ぶ', cost: 1, atk: false, jump: true, s: C.PREJUMP, a: 1, r: 0 };
 
 export function createFight(a, b, opt = {}) {
   const bodies = opt.stageBodies ?? 10;
@@ -22,7 +22,7 @@ function mkFighter(side, spec, x, face) {
   const orbs = fam.orbs + (spec.bonus ?? 0);
   return {
     side, fam, x, y: 0, vx: 0, vy: 0, face, air: false,
-    hp: fam.hp, maxHp: fam.hp, en: orbs * C.ORB, maxEn: orbs * C.ORB, regen: Math.floor(C.ORB / fam.regen),
+    hp: spec.hp ?? fam.hp, maxHp: spec.hp ?? fam.hp, en: orbs * C.ORB, maxEn: orbs * C.ORB, regen: Math.floor(C.ORB / fam.regen),
     mode: 'idle', act: null, stun: 0, walk: 0, guardLow: false, hoverT: 0, hoverUsed: false,
     lastRes: 0, combo: 0,
     prog: { bd, pc: s, start: s, reads: BOARDS[bd.size].reads, flip: false, count: 0, waitLeft: 0, read: [], waiting: false },

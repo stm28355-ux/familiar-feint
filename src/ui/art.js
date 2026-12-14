@@ -11,6 +11,7 @@ const PAL = {
   mirror: { base: '#7ec8f2', dark: '#3d7fae', light: '#d4f1ff', white: '#ffffff', eye: '#2a3a6a', glow: '#e3f6ff', fire: '#ffffff' },
   tree: { base: '#7a5a3a', dark: '#4a3420', light: '#8fc45a', white: '#cfeaa0', eye: '#ffe36a', glow: '#d8f5a8', fire: '#b8f070' },
   boar: { base: '#9a5f3c', dark: '#5a3520', light: '#c8946a', white: '#f4ead8', eye: '#ff5a3a', glow: '#ffc59a', fire: '#fff2dc' },
+  doll: { base: '#c8a27a', dark: '#7e5c3c', light: '#ead0a8', white: '#fff2dc', eye: '#3a2618', glow: '#ffe0b0', fire: '#ffd88a' },
   dragon: { base: '#d24a3c', dark: '#7e2420', light: '#ffb070', white: '#ffe0b8', eye: '#ffe04a', glow: '#ffb08a', fire: '#ffd25a' },
 };
 
@@ -284,7 +285,28 @@ function shapeDragon(c, P, paint) {
   c.restore();
 }
 
-const SHAPES = { fox: shapeFox, cat: shapeCat, golem: shapeGolem, sylph: shapeSylph, knight: shapeKnight, thunder: shapeThunder, mirror: shapeMirror, tree: shapeTree, boar: shapeBoar, dragon: shapeDragon };
+function shapeDoll(c, P, paint) {
+  const { lg, bob, lean, crouch, ext } = P;
+  c.save();
+  c.translate(lean * 0.6, bob * 0.6 + crouch);
+  // 台の棒と脚
+  paint('dark');
+  rrect(c, -7 + lg[0], -18, 5, 18, 2); c.fill();
+  rrect(c, 2 + lg[1], -18, 5, 18, 2); c.fill();
+  // 胴（木の板と縄）
+  paint('base'); rrect(c, -10, -42, 20, 26, 5); c.fill();
+  paint('light'); rrect(c, -7, -39, 6, 20, 2); c.fill();
+  paint('dark'); rrect(c, -10, -31, 20, 2.5, 1); c.fill(); rrect(c, -10, -24, 20, 2.5, 1); c.fill();
+  // 腕
+  paint('base'); c.save(); c.translate(6, -38); c.rotate(0.4 - ext * 0.05); rrect(c, 0, -2.5, 13 + ext, 5, 2.5); c.fill(); c.restore();
+  // 頭（丸い木と的の印）
+  paint('light'); ell(c, 0, -50, 8, 8); c.fill();
+  paint('eye'); ell(c, 3, -50, 3.2, 3.2); c.fill();
+  paint('white'); ell(c, 3, -50, 1.4, 1.4); c.fill();
+  c.restore();
+}
+
+const SHAPES = { fox: shapeFox, cat: shapeCat, golem: shapeGolem, sylph: shapeSylph, knight: shapeKnight, thunder: shapeThunder, mirror: shapeMirror, tree: shapeTree, boar: shapeBoar, dragon: shapeDragon, doll: shapeDoll };
 
 // 戦いの様子 → 姿の数
 export function poseOf(f, t, famId) {
@@ -443,6 +465,9 @@ export function drawProj(ctx, p, x, y, k, t) {
       const h = (10 + ((i * 7 + t) % 9)) * k;
       ctx.beginPath(); ctx.moveTo(-i * 12 * k - 8 * k, 0); ctx.lineTo(-i * 12 * k, -h); ctx.lineTo(-i * 12 * k + 8 * k, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+  } else if (p.kind === 'kidama') {
+    ctx.fillStyle = '#a8784a'; ctx.beginPath(); ctx.arc(0, 0, 11 * k, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d8b080'; ctx.beginPath(); ctx.arc(2 * k, -2 * k, 5 * k, 0, Math.PI * 2); ctx.fill();
   } else if (p.kind === 'raiya') {
     ctx.shadowColor = '#fff3a8'; ctx.shadowBlur = 14 * k;
     ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = 3 * k;

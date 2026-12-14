@@ -29,14 +29,15 @@ function randVal(t, R) {
   return 0;
 }
 
-export function randChip(R) {
+export function randChip(R, allow = null) {
   const judge = R() < 0.45;
-  const pool = judge ? JUDGES : ACTS;
+  let pool = judge ? JUDGES : ACTS;
+  if (allow) { pool = pool.filter((k) => allow.has(k)); if (!pool.length) pool = ACTS.filter((k) => allow.has(k)); }
   const t = pool[Math.floor(R() * pool.length)];
   return { t, v: randVal(t, R), a: Math.floor(R() * 4), b: Math.floor(R() * 4) };
 }
 
-export function mutate(bd, R) {
+export function mutate(bd, R, allow = null) {
   const nb = cloneBoard(bd);
   const n = nb.cells.length;
   const k = 1 + Math.floor(R() * 3);
@@ -45,7 +46,7 @@ export function mutate(bd, R) {
     const c = nb.cells[i];
     const r = R();
     if (c && c.t === 'start') { c.a = Math.floor(R() * 4); continue; }
-    if (!c || r < 0.35) nb.cells[i] = randChip(R);
+    if (!c || r < 0.35) nb.cells[i] = randChip(R, allow);
     else if (r < 0.55) c.v = randVal(c.t, R);
     else if (r < 0.8) { if (R() < 0.5) c.a = Math.floor(R() * 4); else c.b = Math.floor(R() * 4); }
     else nb.cells[i] = null;
@@ -54,11 +55,11 @@ export function mutate(bd, R) {
 }
 
 export function score(fam, bd, opps, opt = {}) {
-  const me = { fam, board: bd, bonus: bonusOrbs(fam, bd.size) };
+  const me = { fam, board: bd, bonus: bonusOrbs(fam, bd.size, 'normal', opt.limit ?? 100) };
   let s = 0;
   let ko = 0;
   for (const o of opps) {
-    const them = { fam: o.fam, board: o.board, bonus: bonusOrbs(o.fam, o.board.size) };
+    const them = { fam: o.fam, board: o.board, hp: o.hp, bonus: bonusOrbs(o.fam, o.board.size) };
     const r = runFight(me, them, opt);
     if (r.winner === 0) { s += 1; if (r.reason === 'ko') ko++; } else if (r.winner < 0) s += 0.5;
     s += (r.hpPct[0] - r.hpPct[1]) / 1000;
@@ -66,13 +67,13 @@ export function score(fam, bd, opps, opt = {}) {
   return s + ko * 0.05;
 }
 
-export function search(fam, size, opps, { iters = 300, seed = 1, init = null, opt = {} } = {}) {
+export function search(fam, size, opps, { iters = 300, seed = 1, init = null, opt = {}, allow = null } = {}) {
   const R = rng(seed);
   let best = init ? cloneBoard(init) : emptyBoard(size);
-  if (!init) for (let i = 0; i < size * 2; i++) best = mutate(best, R);
+  if (!init) for (let i = 0; i < size * 2; i++) best = mutate(best, R, allow);
   let bs = score(fam, best, opps, opt);
   for (let it = 0; it < iters; it++) {
-    const cand = mutate(best, R);
+    const cand = mutate(best, R, allow);
     const cs = score(fam, cand, opps, opt);
     if (cs >= bs) { best = cand; bs = cs; }
   }

@@ -79,7 +79,7 @@ svg { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round
 .board-svg .cell-bg { fill: #24203a; stroke: #3a3458; stroke-width: 1; }
 .board-svg .handle { cursor: pointer; }
 
-#side { width: 340px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+#side { width: 340px; flex: none; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
 .block { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .block:last-child { border-bottom: none; }
 .block h3 { margin: 0 0 6px; font-size: 14px; color: var(--gold2); display: flex; align-items: center; gap: 8px; }
@@ -158,3 +158,52 @@ textarea.str { width: 100%; height: 90px; border-radius: 8px; background: #14132
   .fam-btn small { display: none; }
   #band { width: 420px; }
 }
+
+/* ── 物語の地図 ── */
+#map.screen.on { display: block; overflow: auto; padding: 14px 22px; }
+.map-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.map-head b { font-size: 18px; margin-right: 10px; }
+.map-stat b { color: var(--gold2); }
+.map-row-h { margin: 12px 0 6px; font-size: 14px; color: var(--dim); }
+.map-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
+.mcard { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; cursor: pointer; color: inherit; font: inherit; display: flex; flex-direction: column; gap: 6px; }
+.mcard:hover:not(:disabled) { border-color: var(--gold2); background: #2d2744; }
+.mcard.locked { opacity: 0.45; cursor: default; }
+.mcard.won { border-color: #4a7a52; }
+.mcard.k-m { border-left: 4px solid #e0703a; }
+.mcard.k-s { border-left: 4px solid #5fd6c4; }
+.mcard.k-t { border-left: 4px solid #c8a27a; }
+.mc-top { display: flex; gap: 8px; align-items: center; }
+.mc-top b { display: block; font-size: 14px; }
+.mc-top small { display: block; color: var(--dim); font-size: 11px; }
+.mc-top .lock { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; background: #2a2540; color: var(--dim); font-size: 20px; }
+.mc-bot { display: flex; align-items: center; gap: 8px; }
+.mc-bot canvas { width: 40px; height: 40px; border-radius: 8px; background: #2a2540; }
+.mana-lim { margin-left: auto; font-size: 11px; color: var(--dim); }
+.mc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag.gift { background: #24493c; color: #b8f5d8; }
+canvas.face { border-radius: 8px; image-rendering: pixelated; flex: none; }
+.stars { color: #ffd84a; letter-spacing: 1px; }
+.stars i { color: #4a4560; font-style: normal; }
+.clear-box { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--gold2); border-radius: 12px; background: #2d2744; }
+/* ひとこと */
+.talk { display: flex; gap: 14px; align-items: flex-start; min-width: 460px; }
+.talk p { font-size: 16px; line-height: 1.7; margin: 6px 0 10px; }
+.talk small { color: var(--dim); }
+.talk canvas { border-radius: 10px; background: #2a2540; }
+/* 机の「この試合」 */
+.match-card { display: flex; gap: 10px; align-items: flex-start; }
+.match-card b { display: block; font-size: 15px; }
+.match-card small { color: var(--dim); }
+.warn { margin: 6px 0; padding: 6px 8px; border-radius: 8px; background: #4a2430; color: #ffd0d8; font-size: 12px; line-height: 1.6; }
+.mana-txt.over b { color: #ff7a8a; }
+/* 結果の★ */
+.star-list { list-style: none; padding: 0; margin: 8px auto; display: inline-block; text-align: left; }
+.star-list li { color: var(--dim); padding: 2px 0; }
+.star-list li.ok { color: #ffd84a; }
+.news { margin: 6px auto; padding: 8px 12px; border-radius: 10px; background: #24493c; color: #d8ffe8; display: inline-block; text-align: left; line-height: 1.7; }
+.story-res { text-align: center; }
+/* タイトル */
+.title { text-align: center; }
+.title h1 { margin: 8px 0 4px; font-size: 34px; letter-spacing: 2px; color: var(--gold2); }
+.title canvas { border-radius: 12px; width: 560px; max-width: 100%; }

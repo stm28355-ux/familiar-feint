@@ -47,7 +47,11 @@ export function createDesk(app) {
   // ── 棚 ──
   function renderShelf() {
     document.querySelectorAll('#shelf-tabs button').forEach((b) => b.classList.toggle('on', b.dataset.cat === st.cat));
-    const list = Object.keys(CHIPS).filter((k) => (CHIPS[k].cat === st.cat) || (st.cat === 'flow' && k === 'start'));
+    // 物語で開いた紋だけ並べる
+    const open = app.chipsNow();
+    const all = Object.keys(CHIPS).filter((k) => (CHIPS[k].cat === st.cat) || (st.cat === 'flow' && k === 'start'));
+    const list = all.filter((k) => open.has(k));
+    st.lockedN = all.length - list.length;
     const items = [];
     for (const k of list) {
       if (k === 'sp') {
@@ -94,18 +98,22 @@ export function createDesk(app) {
     $('fam-pick').querySelectorAll('.fam-btn').forEach((b) => {
       b.onclick = () => { app.fam = b.dataset.fam; st.sel = -1; st.tool = null; app.save(); sfx.click(); render(); };
     });
+    const sizes = app.prog().sizes;
     document.querySelectorAll('#size-pick button').forEach((b) => {
       b.classList.toggle('on', Number(b.dataset.size) === board().size);
+      b.disabled = !sizes.includes(Number(b.dataset.size));
+      b.title = b.disabled ? (Number(b.dataset.size) === 7 ? 'メイン2 に勝つと開く' : 'メイン4 に勝つと開く') : '';
       b.onclick = () => resize(Number(b.dataset.size));
     });
     const f = FAMILIARS[app.fam];
     const size = board().size;
     const bc = BOARDS[size].cost;
     const total = manaOf(app.fam, size);
-    const left = C.MANA_LIMIT - total;
-    const plus = bonusOrbs(app.fam, size);
-    $('mana').innerHTML = `<div class="mana-bar" title="魔力：使い魔 ${f.mana} ＋ 盤 ${bc}。上限 ${C.MANA_LIMIT}"><i style="width:${f.mana}%;background:${f.color}"></i><i style="width:${bc}%;background:#8a84a8"></i><i style="width:${Math.max(0, left)}%;background:repeating-linear-gradient(45deg,#1f5a3a 0 6px,#26704a 6px 12px)"></i></div>
-      <span class="mana-txt">魔力 <b>${total}</b> / ${C.MANA_LIMIT}　気力 ${'<i class="orb"></i>'.repeat(f.orbs)}${'<i class="orb plus"></i>'.repeat(plus)}</span>
+    const lim = app.limit();
+    const left = lim - total;
+    const plus = bonusOrbs(app.fam, size, 'normal', lim);
+    $('mana').innerHTML = `<div class="mana-bar" title="魔力：使い魔 ${f.mana} ＋ 盤 ${bc}。上限 ${lim}"><i style="width:${f.mana}%;background:${f.color}"></i><i style="width:${bc}%;background:#8a84a8"></i><i style="width:${Math.max(0, left)}%;background:repeating-linear-gradient(45deg,#1f5a3a 0 6px,#26704a 6px 12px)"></i></div>
+      <span class="mana-txt${left < 0 ? ' over' : ''}">魔力 <b>${total}</b> / ${lim}　気力 ${'<i class="orb"></i>'.repeat(f.orbs)}${'<i class="orb plus"></i>'.repeat(plus)}</span>
       <span class="mana-txt" title="1刻みに読む紋の数">読む ${BOARDS[size].reads}</span>`;
   }
 
@@ -325,10 +333,19 @@ export function createDesk(app) {
 
   // ── 試す・保存・文字列 ──
   function renderSide() {
-    const opp = $('opp');
-    const cur = opp.value;
-    opp.innerHTML = `<option value="dummy">稽古人形（歩いて打つ）</option>` + FAMILIAR_ORDER.map((id) => `<optgroup label="${FAMILIARS[id].name}">${botsOf(id).map((b) => `<option value="${b.id}">${b.name}（${b.type}・${b.board.size}×${b.board.size}）</option>`).join('')}</optgroup>`).join('');
-    opp.value = cur || app.lastOpp || 'fox-rush';
+    const tb = $('try-block');
+    if (app.ctx && app.ctx.match) {
+      tb.innerHTML = app.storyUI.matchPanel();
+      app.storyUI.bindPanel();
+    } else {
+      // 試し場：勝った相手（クリアの後は全部）と戦って試す
+      const opps = app.trialOpps();
+      const cur = $('opp') ? $('opp').value : '';
+      tb.innerHTML = `<div class="row"><b>試し場</b><select id="opp">${opps.map((o) => `<option value="${o.id}">${o.label}</option>`).join('')}</select></div>
+        <div class="row"><button id="btn-try" class="btn primary"><svg viewBox="0 0 20 20"><path d="M5 3 L16 10 L5 17 Z"/></svg>試合</button>${app.prog().cleared ? '<button id="btn-watch" class="btn" title="AI の術式どうしを見る">AI どうしを見る</button>' : ''}<button class="btn" id="btn-map">物語の地図へ</button></div>`;
+      $('opp').value = opps.some((o) => o.id === cur) ? cur : opps.some((o) => o.id === app.lastOpp) ? app.lastOpp : opps[0].id;
+      bindTry();
+    }
     const saved = app.saved[app.fam] || [];
     $('saved').innerHTML = saved.length ? saved.map((s, k) => `<div class="it"><span>${String(s.name).replace(/[<>&"'`]/g, '')}</span><button class="btn" data-load="${k}">開く</button><button class="btn" data-del="${k}">消す</button></div>`).join('') : '<span class="hint">保存した術式はまだない</span>';
     $('saved').querySelectorAll('[data-load]').forEach((b) => {
@@ -390,11 +407,16 @@ export function createDesk(app) {
       nb.name = board().name;
       setBoard(nb); st.sel = -1; render();
     };
+  }
+
+  function bindTry() {
+    $('btn-map').onclick = () => app.show('map');
     $('btn-try').onclick = () => {
       const id = $('opp').value;
       app.lastOpp = id;
-      app.startFight({ fam: app.fam, board: cloneBoard(board()), name: board().name || 'あなたの術式', you: true }, id);
+      app.startFight(app.youSpec(app.fam), id);
     };
+    if (!$('btn-watch')) return;
     $('btn-watch').onclick = () => {
       const all = BOTS;
       app.modal('AI どうしを見る', `<div class="row"><select id="w-a">${all.map((b) => `<option value="${b.id}">${FAMILIARS[b.fam].name}：${b.name}</option>`).join('')}</select><b>×</b><select id="w-b">${all.map((b) => `<option value="${b.id}">${FAMILIARS[b.fam].name}：${b.name}</option>`).join('')}</select></div><div class="row"><button class="btn primary" id="w-go">見る</button></div>`);
@@ -429,6 +451,7 @@ export function createDesk(app) {
   }
 
   D.render = render;
+  D.pushUndo = pushUndo;
   bindOnce();
   return D;
 }

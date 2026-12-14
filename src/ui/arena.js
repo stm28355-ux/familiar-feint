@@ -305,15 +305,17 @@ export function createArena(app) {
     const [a, b] = st.fighters;
     const name = (k) => `${FAMILIARS[A.specs[k].fam].name}（${A.specs[k].name || ''}）`;
     const head = st.winner < 0 ? '引き分け' : `${name(st.winner)}の勝ち`;
-    app.modal('試合の結果', `<div class="result"><div class="big">${head}</div><p>${st.reason === 'ko' ? '倒した' : '時間切れ（残りの体力の割合）'}・${(st.t / C.TPS).toFixed(1)}秒</p>
+    const extra = app.storyUI.result(st);
+    const next = !!app.storyUI.afterTalk;
+    app.modal('試合の結果', `<div class="result"><div class="big">${head}</div><p>${st.reason === 'ko' ? '倒した' : '時間切れ（残りの体力の割合）'}・${(st.t / C.TPS).toFixed(1)}秒</p>${extra}
       <table><tr><th></th><th>${FAMILIARS[A.specs[0].fam].name}</th><th>${FAMILIARS[A.specs[1].fam].name}</th></tr>
       <tr><td>体力</td><td>${a.hp} / ${a.maxHp}</td><td>${b.hp} / ${b.maxHp}</td></tr>
       <tr><td>当てた回数</td><td>${a.stats.hits}</td><td>${b.stats.hits}</td></tr>
       <tr><td>最大のつなぎ</td><td>${a.stats.maxCombo}</td><td>${b.stats.maxCombo}</td></tr>
       <tr><td>切った回数</td><td>${a.stats.cuts}</td><td>${b.stats.cuts}</td></tr></table>
-      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="r-again">もう一度見る</button><button class="btn primary" id="r-desk">術式の机へ</button></div></div>`);
+      <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="r-again">もう一度見る</button><button class="btn primary" id="r-desk">${next ? '次へ' : '術式の机へ'}</button></div></div>`);
     $('r-again').onclick = () => { app.closeModal(); A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
-    $('r-desk').onclick = () => { app.closeModal(); app.show('desk'); };
+    $('r-desk').onclick = () => { app.closeModal(); if (!app.storyUI.afterResult()) app.show('desk'); };
   }
 
   function syncPlay() {

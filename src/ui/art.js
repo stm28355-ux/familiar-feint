@@ -538,3 +538,43 @@ export function drawFx(ctx, fx, k) {
   }
   ctx.restore();
 }
+
+// ── 召喚術師の顔（ドット絵、32×32 を描いて拡大） ──
+let faceCv = null;
+export function drawFace(ctx, p, x, y, size) {
+  if (!faceCv) { faceCv = document.createElement('canvas'); faceCv.width = 32; faceCv.height = 32; }
+  const c = faceCv.getContext('2d');
+  c.clearRect(0, 0, 32, 32);
+  const R = (col, a, b, w, h) => { c.fillStyle = col; c.fillRect(a, b, w, h); };
+  // 服
+  R(p.robe, 6, 25, 20, 7); R('rgba(255,255,255,0.18)', 14, 25, 4, 7);
+  // 首と顔
+  R(p.skin, 13, 22, 6, 4);
+  R(p.skin, 9, 9, 14, 14); R(p.skin, 10, 23, 12, 1);
+  // 髪（形を4つ）
+  const h = p.hair;
+  if (p.style === 0) { R(h, 8, 5, 16, 6); R(h, 8, 10, 3, 6); R(h, 21, 10, 3, 4); R(h, 12, 4, 6, 2); }
+  else if (p.style === 1) { R(h, 8, 5, 16, 5); R(h, 7, 9, 3, 15); R(h, 22, 9, 3, 15); R(h, 10, 9, 5, 2); }
+  else if (p.style === 2) { R(h, 9, 6, 14, 4); R(h, 8, 9, 2, 5); R(h, 22, 9, 2, 5); }
+  else { R(h, 8, 4, 16, 6); R(h, 7, 8, 4, 8); R(h, 21, 8, 4, 8); R(h, 18, 3, 5, 2); }
+  // 目と口
+  R('#ffffff', 11, 14, 4, 3); R('#ffffff', 17, 14, 4, 3);
+  R(p.eye, 13, 14, 2, 3); R(p.eye, 19, 14, 2, 3);
+  R('rgba(0,0,0,0.35)', 11, 12, 4, 1); R('rgba(0,0,0,0.35)', 17, 12, 4, 1);
+  R('#a05a4a', 14, 20, 4, 1);
+  // 飾り
+  const a = p.acc;
+  if (a === 'beard') { R(h, 10, 19, 12, 4); R(h, 12, 23, 8, 3); R(p.skin, 14, 20, 4, 1); R('#a05a4a', 14, 20, 4, 1); }
+  if (a === 'goggles') { R('#3a3a3a', 9, 7, 14, 2); R('#7ad8ff', 11, 6, 4, 3); R('#7ad8ff', 17, 6, 4, 3); }
+  if (a === 'leaf') { R('#6ac84a', 20, 3, 4, 3); R('#3a8a2a', 21, 5, 2, 2); }
+  if (a === 'circlet') { R('#ffd84a', 9, 9, 14, 1); R('#7ad8ff', 15, 8, 2, 2); }
+  if (a === 'mono') { R('#e8e8f8', 16, 13, 6, 5); R(p.eye, 19, 14, 2, 3); }
+  if (a === 'horns') { R('#2a1a1a', 7, 2, 3, 6); R('#2a1a1a', 22, 2, 3, 6); }
+  if (a === 'hood') { R(p.robe, 7, 3, 18, 5); R(p.robe, 6, 6, 3, 18); R(p.robe, 23, 6, 3, 18); }
+  if (a === 'band') { R('#c83a2a', 8, 8, 16, 2); }
+  if (a === 'feather') { R('#ffffff', 23, 2, 2, 7); R('#c83a2a', 23, 2, 2, 2); }
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(faceCv, x, y, size, size);
+  ctx.restore();
+}

@@ -239,3 +239,7 @@ canvas.face { border-radius: 8px; image-rendering: pixelated; flex: none; }
 
 .mcard .mc-place { width: 104px; height: 44px; border-radius: 6px; image-rendering: pixelated; flex: none; }
 .mcard .mana-lim { white-space: nowrap; }
+
+#res-art { display: block; width: 100%; max-width: 560px; margin: 0 auto 8px; border-radius: 10px; image-rendering: pixelated; }
+.result .star-list li { font-size: 15px; }
+.result .star-list li.ok { color: var(--gold2); text-shadow: 0 0 8px rgba(255,210,90,0.5); }

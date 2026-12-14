@@ -320,15 +320,36 @@ export function createArena(app) {
     const extra = app.storyUI.result(st);
     if (app.fightVs) { app.fightVs = false; app.record(st, 'vs'); app.save(); }
     const next = !!app.storyUI.afterTalk;
-    app.modal('試合の結果', `<div class="result"><div class="big">${head}</div><p>${st.reason === 'ko' ? '倒した' : '時間切れ（残りの体力の割合）'}・${(st.t / C.TPS).toFixed(1)}秒</p>${extra}
+    app.modal('試合の結果', `<div class="result"><canvas id="res-art" width="560" height="150"></canvas><div class="big">${head}</div><p>${st.reason === 'ko' ? '倒した' : '時間切れ（残りの体力の割合）'}・${(st.t / C.TPS).toFixed(1)}秒</p>${extra}
       <table><tr><th></th><th>${FAMILIARS[A.specs[0].fam].name}</th><th>${FAMILIARS[A.specs[1].fam].name}</th></tr>
       <tr><td>体力</td><td>${a.hp} / ${a.maxHp}</td><td>${b.hp} / ${b.maxHp}</td></tr>
       <tr><td>当てた回数</td><td>${a.stats.hits}</td><td>${b.stats.hits}</td></tr>
       <tr><td>最大のつなぎ</td><td>${a.stats.maxCombo}</td><td>${b.stats.maxCombo}</td></tr>
       <tr><td>切った回数</td><td>${a.stats.cuts}</td><td>${b.stats.cuts}</td></tr></table>
       <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="r-again">もう一度見る</button><button class="btn primary" id="r-desk">${next ? '次へ' : '術式の机へ'}</button></div></div>`);
+    paintResult(st);
     $('r-again').onclick = () => { app.closeModal(); A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
     $('r-desk').onclick = () => { app.closeModal(); if (!app.storyUI.afterResult()) app.show('desk'); };
+  }
+
+  // 結果の絵：その場に勝った方が立ち、負けた方は倒れている。引き分けは2体とも立つ
+  function paintResult(st) {
+    const cv = $('res-art');
+    if (!cv) return;
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    drawStage(c, cv.width, cv.height, 124, 0, A.specs[1].place);
+    [0, 1].forEach((k) => {
+      const id = A.specs[k].fam;
+      const lost = st.winner >= 0 && st.winner !== k;
+      const P = poseOf(lost ? { mode: 'down', stun: 40 } : { mode: 'idle' }, 0, id);
+      drawFamiliar(c, id, P, k === 0 ? 190 : 370, 124, 1.6, k === 0 ? 1 : -1);
+    });
+    if (st.winner >= 0) {
+      const x = st.winner === 0 ? 190 : 370;
+      c.fillStyle = '#ffd25a';
+      for (let i = 0; i < 12; i++) { const a2 = (i / 12) * Math.PI * 2; c.fillRect(Math.round(x + Math.cos(a2) * 70), Math.round(70 + Math.sin(a2) * 55), 4, 4); }
+    }
   }
 
   function syncPlay() {

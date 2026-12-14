@@ -300,7 +300,7 @@ function tickFighter(f, o, st) {
       if (m.dive && a.t === a.s) { a.diving = true; f.vx = m.dive.vx * f.face * a.dir; f.vy = m.dive.vy; }
       if (m.proj && a.t === m.proj.f) {
         const p = m.proj;
-        st.projs.push({ id: ++st.pid, owner: f.side, x: f.x + f.face * p.x, y: f.air ? f.y : 0, vx: f.face * p.vx, dist: 0, def: p, dead: false });
+        st.projs.push({ id: ++st.pid, kind: m.id, owner: f.side, x: f.x + f.face * p.x, y: f.air ? f.y : 0, vx: f.face * p.vx, dist: 0, def: p, dead: false });
         ev(st, { type: 'proj', side: f.side, move: m.id });
       }
     }

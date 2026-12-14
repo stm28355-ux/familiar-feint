@@ -297,10 +297,12 @@ function tickFighter(f, o, st) {
     } else if (!a.landed) {
       if (m.launch && a.t === 0) { f.air = true; f.vy = m.launch.vy; f.vx = m.launch.vx * f.face * a.dir; }
       if (m.dash && a.t >= m.dash.f0 && a.t < m.dash.f1) f.x += m.dash.vx * f.face * a.dir;
+      if (m.guardAct && m.guardAct.vx && actPhase(f) === 1) f.x += m.guardAct.vx * f.face;
       if (m.dive && a.t === a.s) { a.diving = true; f.vx = m.dive.vx * f.face * a.dir; f.vy = m.dive.vy; }
       if (m.proj && a.t === m.proj.f) {
         const p = m.proj;
-        st.projs.push({ id: ++st.pid, kind: m.id, owner: f.side, x: f.x + f.face * p.x, y: f.air ? f.y : 0, vx: f.face * p.vx, dist: 0, def: p, dead: false });
+        const px = p.at === 'opp' ? o.x : f.x + f.face * p.x;
+        st.projs.push({ id: ++st.pid, kind: m.id, owner: f.side, x: px, y: f.air && !p.at ? f.y : 0, vx: f.face * p.vx, face: f.face, dist: 0, life: p.life ?? 0, def: p, dead: false });
         ev(st, { type: 'proj', side: f.side, move: m.id });
       }
     }
@@ -394,7 +396,17 @@ function collectHits(f, o, list) {
   });
 }
 
+function guardAct(d) {
+  return d.mode === 'act' && d.act.m.guardAct && actPhase(d) === 1 ? d.act.m.guardAct : null;
+}
+
 function canGuard(d, srcX, lv) {
+  const g = guardAct(d);
+  if (g) {
+    const s = Math.sign(srcX - d.x);
+    if (s !== 0 && s !== d.face) return false;
+    return g.all || lv !== 'low';
+  }
   if (d.mode !== 'guard' && d.mode !== 'block') return false;
   if (d.air) return false;
   const s = Math.sign(srcX - d.x);
@@ -416,7 +428,16 @@ function push(def, att, srcX, amt, W) {
 // 当たった・ガードされたを決める（近い技と飛び道具で同じ）
 function connect(st, att, def, h, srcX, decay = 100, melee = true) {
   if (!h.throw && canGuard(def, srcX, h.lv)) {
-    const chip = h.chip ?? 0;
+    const g = guardAct(def);
+    const chip = Math.floor(((h.chip ?? 0) * (g ? g.chip ?? 100 : 100)) / 100);
+    if (g) {
+      // 技の中のガード：技は止まらない
+      def.en = Math.max(0, def.en - chip);
+      ev(st, { type: 'guard', side: def.side, x: def.x, y: def.y, srcX });
+      push(def, melee ? att : null, srcX, Math.floor(((h.pushBlock ?? C.PUSH_BLOCK) * (g.push ?? 100)) / 100), st.W);
+      att.lastRes = att.lastRes === 1 ? 1 : 2;
+      return 'guard';
+    }
     if (def.en < chip) {
       def.en = 0; def.mode = 'crush'; def.stun = C.CRUSH; def.act = null;
       ev(st, { type: 'crush', side: def.side, x: def.x, y: def.y });
@@ -429,7 +450,8 @@ function connect(st, att, def, h, srcX, decay = 100, melee = true) {
     return 'guard';
   }
   const pct = Math.max(C.COMBO_MIN, 100 - C.COMBO_DMG * def.combo);
-  const dmg = Math.max(1, Math.floor((h.dmg * pct * decay) / 10000));
+  const base = h.dmg + (h.wall && nearWall(def, st.W) ? h.wall : 0);
+  const dmg = Math.max(1, Math.floor((base * pct * decay) / 10000));
   def.hp = Math.max(0, def.hp - dmg);
   def.combo++;
   att.stats.maxCombo = Math.max(att.stats.maxCombo, def.combo);
@@ -498,14 +520,16 @@ function updateProjs(st) {
   for (const p of P) {
     p.x += p.vx;
     p.dist += Math.abs(p.vx);
-    if (p.dist > p.def.range || p.x < -1000 || p.x > st.W + 1000) p.dead = true;
+    if (p.def.life) { p.life--; if (p.life <= 0) p.dead = true; }
+    else if (p.dist > p.def.range) p.dead = true;
+    if (p.x < -1000 || p.x > st.W + 1000) p.dead = true;
   }
-  const box = (p) => boxWorld(null, p.def.box, p.x, p.y, p.vx > 0 ? 1 : -1);
+  const box = (p) => boxWorld(null, p.def.box, p.x, p.y, p.vx > 0 ? 1 : p.vx < 0 ? -1 : p.face);
   for (let i = 0; i < P.length; i++) {
     for (let j = i + 1; j < P.length; j++) {
       const a = P[i];
       const b = P[j];
-      if (a.dead || b.dead || a.owner === b.owner) continue;
+      if (a.dead || b.dead || a.owner === b.owner || a.def.noClash || b.def.noClash) continue;
       const ra = box(a);
       const rb = box(b);
       if (ra[0] < rb[1] && ra[1] > rb[0] && ra[2] < rb[3] && ra[3] > rb[2]) {
@@ -520,6 +544,12 @@ function updateProjs(st) {
     const att = st.fighters[p.owner];
     if (invuln(d, 'proj')) continue;
     if (!hitsBody(box(p), d)) continue;
+    if (d.mode === 'act' && d.act.m.reflect && actPhase(d) === 1 && p.vx !== 0 && Math.sign(p.x - d.x) === d.face) {
+      // 鏡返し：持ち主を替えて向きを返す
+      p.owner = d.side; p.vx = -p.vx; p.dist = 0; p.face = -p.face;
+      ev(st, { type: 'counter', side: d.side, x: d.x, y: d.y });
+      continue;
+    }
     const decay = 100 - Math.floor((50 * Math.min(p.dist, p.def.range)) / p.def.range);
     connect(st, att, d, p.def, p.x, decay, false);
     p.dead = true;

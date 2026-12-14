@@ -1,11 +1,17 @@
-// 使い魔と場の絵（全部コード）。見本は2方向：A ドット絵（64×64 を2倍）、B 切り絵・影絵（光る目）
-// 形は1つ（右向き、足元が原点、高さ約56）で、描き方だけを変える
+// 使い魔と場の絵（全部コード）。ドット絵（②で A に決まった。12/15）
+// 形は右向き、足元が原点、高さ約56
 
 const PAL = {
   fox: { base: '#f2a03d', dark: '#b4621b', light: '#ffd79b', white: '#fff2dc', eye: '#2a1410', glow: '#ffd27a', fire: '#ffef9a' },
   cat: { base: '#6f58c9', dark: '#3d2f7a', light: '#a996f0', white: '#e6defa', eye: '#ffd35a', glow: '#e3d4ff', fire: '#c8b4ff' },
   golem: { base: '#8e99aa', dark: '#555e6e', light: '#c3cbd8', white: '#e3e8ef', eye: '#ff9a3c', glow: '#ffb36b', fire: '#ffcf8a' },
   sylph: { base: '#4fc7b4', dark: '#2a8577', light: '#a8f2e4', white: '#e8fffa', eye: '#ffffff', glow: '#c8fff4', fire: '#e0fff8' },
+  knight: { base: '#b9975a', dark: '#6e5532', light: '#f0d79a', white: '#fff4d8', eye: '#7ef0ff', glow: '#ffe3a3', fire: '#9be8ff' },
+  thunder: { base: '#f2c230', dark: '#a8761a', light: '#fff09a', white: '#fffbe0', eye: '#1c1630', glow: '#fff3a8', fire: '#ffffff' },
+  mirror: { base: '#7ec8f2', dark: '#3d7fae', light: '#d4f1ff', white: '#ffffff', eye: '#2a3a6a', glow: '#e3f6ff', fire: '#ffffff' },
+  tree: { base: '#7a5a3a', dark: '#4a3420', light: '#8fc45a', white: '#cfeaa0', eye: '#ffe36a', glow: '#d8f5a8', fire: '#b8f070' },
+  boar: { base: '#9a5f3c', dark: '#5a3520', light: '#c8946a', white: '#f4ead8', eye: '#ff5a3a', glow: '#ffc59a', fire: '#fff2dc' },
+  dragon: { base: '#d24a3c', dark: '#7e2420', light: '#ffb070', white: '#ffe0b8', eye: '#ffe04a', glow: '#ffb08a', fire: '#ffd25a' },
 };
 
 export function famPal(id) { return PAL[id] || PAL.fox; }
@@ -111,7 +117,174 @@ function shapeSylph(c, P, paint) {
   c.restore();
 }
 
-const SHAPES = { fox: shapeFox, cat: shapeCat, golem: shapeGolem, sylph: shapeSylph };
+function shapeKnight(c, P, paint) {
+  const { lg, bob, lean, crouch, ext } = P;
+  c.save();
+  c.translate(lean * 0.7, bob * 0.6 + crouch);
+  // 槍（後ろに持つ）
+  paint('dark'); c.save(); c.translate(6 + ext, -34); c.rotate(-0.08 + ext * 0.01);
+  rrect(c, -14, -1.5, 46 + ext * 1.5, 3, 1); c.fill();
+  paint('white'); poly(c, [32 + ext * 1.5, -4, 40 + ext * 1.5, 0, 32 + ext * 1.5, 4]); c.fill(); c.restore();
+  // 脚
+  paint('dark');
+  rrect(c, -8 + lg[0], -17, 6, 17, 1.5); c.fill();
+  rrect(c, 2 + lg[1], -17, 6, 17, 1.5); c.fill();
+  // 胴（鎧）
+  paint('base'); rrect(c, -10, -42, 20, 26, 4); c.fill();
+  paint('light'); rrect(c, -7, -40, 8, 10, 2); c.fill();
+  paint('dark'); rrect(c, -10, -22, 20, 3, 1); c.fill();
+  // 歯車の胸
+  paint('eye-fire'); ell(c, 3, -32, 2.6, 2.6); c.fill();
+  // 兜
+  paint('base'); rrect(c, -7, -55, 15, 14, 4); c.fill();
+  paint('light'); poly(c, [-6, -55, -2, -62, 2, -55]); c.fill();
+  paint('eye'); rrect(c, 1, -50, 7, 2.5, 1); c.fill();
+  // 盾（前）
+  paint('dark'); rrect(c, 8, -44, 11, 24, 4); c.fill();
+  paint('base'); rrect(c, 9.5, -42, 8, 20, 3); c.fill();
+  paint('light'); ell(c, 13.5, -32, 2.2, 2.2); c.fill();
+  c.restore();
+}
+
+function shapeThunder(c, P, paint) {
+  const { lg, bob, lean, crouch, ext, t } = P;
+  const flap = Math.sin(t / 4) * 0.5;
+  c.save();
+  c.translate(lean, bob + crouch);
+  // 尾羽
+  paint('dark'); poly(c, [-10, -26, -26, -34, -24, -26, -28, -20, -10, -20]); c.fill();
+  // 後ろの羽
+  paint('dark'); c.save(); c.translate(-2, -34); c.rotate(-0.9 + flap);
+  ell(c, -4, -12, 6, 16, 0.2); c.fill(); c.restore();
+  // 脚
+  paint('dark');
+  rrect(c, -3 + lg[0] * 0.5, -14, 2.5, 14, 1); c.fill();
+  rrect(c, 3 + lg[1] * 0.5, -14, 2.5, 14, 1); c.fill();
+  // 体
+  paint('base'); ell(c, 0, -26, 12, 11); c.fill();
+  paint('light'); ell(c, 4, -22, 7, 6); c.fill();
+  // 前の羽（稲妻の縁）
+  paint('base'); c.save(); c.translate(-1, -30); c.rotate(-0.5 + flap - ext * 0.04);
+  poly(c, [0, 0, -6, -20, -1, -16, -3, -28, 6, -6]); c.fill(); c.restore();
+  // 頭と冠
+  paint('base'); ell(c, 10, -38, 7, 7); c.fill();
+  paint('light'); poly(c, [6, -43, 4, -52, 9, -45, 10, -53, 13, -44]); c.fill();
+  paint('white'); poly(c, [15, -40, 23, -37, 15, -35]); c.fill();
+  paint('eye'); ell(c, 12, -39, 1.6, 1.9); c.fill();
+  c.restore();
+}
+
+function shapeMirror(c, P, paint) {
+  const { bob, lean, crouch, ext, t } = P;
+  const fl = Math.sin(t / 5) * 0.2;
+  c.save();
+  c.translate(lean, bob + crouch - 4);
+  // 鏡の羽（4枚）
+  paint('light'); c.save(); c.translate(-3, -36); c.rotate(-0.4 + fl);
+  poly(c, [0, 0, -16, -14, -20, -4, -8, 4]); c.fill(); c.restore();
+  c.save(); c.translate(-3, -32); c.rotate(0.5 - fl);
+  poly(c, [0, 0, -14, 10, -18, 2, -8, -4]); c.fill(); c.restore();
+  paint('white'); c.save(); c.translate(-3, -36); c.rotate(-0.4 + fl); poly(c, [-6, -3, -14, -10, -15, -6]); c.fill(); c.restore();
+  // すそ
+  paint('base'); c.beginPath(); c.moveTo(-6, -34); c.lineTo(-8, -6); c.lineTo(0, 0); c.lineTo(8, -6); c.lineTo(6, -34); c.closePath(); c.fill();
+  paint('dark'); poly(c, [-8, -6, 0, 0, 8, -6, 0, -10]); c.fill();
+  // 腕と小さな鏡
+  paint('base'); c.save(); c.translate(4, -32); c.rotate(0.3 - ext * 0.05);
+  rrect(c, 0, -1.5, 10 + ext, 3, 1.5); c.fill();
+  paint('white'); ell(c, 13 + ext, 0, 3.5, 5); c.fill(); c.restore();
+  // 頭
+  paint('light'); ell(c, 1, -42, 6.5, 6.5); c.fill();
+  paint('base'); poly(c, [-6, -44, -2, -52, 1, -47, 5, -53, 7, -44]); c.fill();
+  paint('eye'); ell(c, 4, -42, 1.4, 2); c.fill();
+  c.restore();
+}
+
+function shapeTree(c, P, paint) {
+  const { lg, bob, lean, crouch, ext } = P;
+  c.save();
+  c.translate(lean * 0.5, bob * 0.5 + crouch);
+  // 根の足
+  paint('dark');
+  poly(c, [-12 + lg[0], 0, -8, -16, -3, -16, -5 + lg[0], 0]); c.fill();
+  poly(c, [4 + lg[1], 0, 3, -16, 8, -16, 12 + lg[1], 0]); c.fill();
+  // 幹
+  paint('base'); rrect(c, -11, -44, 22, 32, 5); c.fill();
+  paint('dark'); rrect(c, -6, -38, 2, 18, 1); c.fill(); rrect(c, 2, -30, 2, 12, 1); c.fill();
+  // 顔（うろ）
+  paint('dark'); ell(c, 4, -36, 6, 4); c.fill();
+  paint('eye'); ell(c, 2, -36.5, 1.4, 1.4); c.fill(); ell(c, 7, -36.5, 1.4, 1.4); c.fill();
+  // 枝の腕
+  paint('base'); c.save(); c.translate(8, -32); c.rotate(-0.3 + ext * 0.03);
+  rrect(c, 0, -2, 14 + ext, 4, 2); c.fill();
+  paint('light'); ell(c, 15 + ext, -2, 4, 3); c.fill(); c.restore();
+  // 葉の冠
+  paint('light'); ell(c, -2, -50, 15, 9); c.fill();
+  ell(c, -10, -46, 7, 6); c.fill(); ell(c, 8, -47, 7, 6); c.fill();
+  paint('white'); ell(c, -4, -54, 5, 3); c.fill();
+  c.restore();
+}
+
+function shapeBoar(c, P, paint) {
+  const { lg, bob, lean, tail, crouch, ext } = P;
+  c.save();
+  c.translate(lean, bob + crouch);
+  // しっぽ
+  paint('dark'); c.save(); c.translate(-20, -24); c.rotate(-0.6 + tail);
+  rrect(c, -1, -8, 2.5, 9, 1); c.fill(); c.restore();
+  // 後ろの脚
+  rrect(c, -15 + lg[0], -12, 5, 12, 1.5); c.fill();
+  rrect(c, 6 + lg[1], -12, 5, 12, 1.5); c.fill();
+  // 体（たてがみ）
+  paint('base'); ell(c, -2, -22, 19, 12); c.fill();
+  paint('dark'); poly(c, [-18, -28, -12, -36, -6, -31, 0, -37, 6, -31, 10, -34, 12, -26]); c.fill();
+  paint('light'); ell(c, 2, -16, 12, 4); c.fill();
+  // 前の脚
+  paint('base');
+  rrect(c, -10 - lg[0], -12, 5, 12, 1.5); c.fill();
+  rrect(c, 11 - lg[1] + ext * 0.5, -12, 5, 12, 1.5); c.fill();
+  // 頭
+  paint('base'); ell(c, 16 + ext * 0.4, -24, 9, 8); c.fill();
+  paint('light'); rrect(c, 21 + ext * 0.4, -24, 6, 6, 2); c.fill();
+  // 大きな角
+  paint('white'); c.beginPath(); c.moveTo(18 + ext * 0.4, -28); c.quadraticCurveTo(26 + ext * 0.4, -44, 33 + ext * 0.4, -36); c.lineTo(28 + ext * 0.4, -34); c.quadraticCurveTo(24 + ext * 0.4, -38, 20 + ext * 0.4, -26); c.closePath(); c.fill();
+  paint('white'); poly(c, [23 + ext * 0.4, -19, 30 + ext * 0.4, -23, 25 + ext * 0.4, -17]); c.fill();
+  paint('eye'); ell(c, 17 + ext * 0.4, -27, 1.6, 1.6); c.fill();
+  c.restore();
+}
+
+function shapeDragon(c, P, paint) {
+  const { lg, bob, lean, tail, crouch, ext, t } = P;
+  c.save();
+  c.translate(lean, bob + crouch);
+  // しっぽ
+  paint('base'); c.save(); c.translate(-10, -16); c.rotate(0.2 + tail);
+  poly(c, [0, -4, -18, 2, -26, 8, -16, 6, 0, 4]); c.fill();
+  paint('light'); poly(c, [-26, 8, -30, 2, -22, 4]); c.fill(); c.restore();
+  // 後ろの翼
+  paint('dark'); c.save(); c.translate(-4, -34); c.rotate(-0.4 + Math.sin(t / 7) * 0.15);
+  poly(c, [0, 0, -10, -18, -14, -8, -20, -6, -6, 4]); c.fill(); c.restore();
+  // 脚
+  paint('dark');
+  rrect(c, -7 + lg[0], -14, 6, 14, 2); c.fill();
+  rrect(c, 3 + lg[1], -14, 6, 14, 2); c.fill();
+  // 体
+  paint('base'); ell(c, 0, -26, 12, 13); c.fill();
+  paint('light'); ell(c, 4, -22, 6, 9); c.fill();
+  // 腕
+  paint('base'); rrect(c, 7 + ext * 0.6, -30, 9, 4, 2); c.fill();
+  // 前の翼
+  paint('base'); c.save(); c.translate(-2, -34); c.rotate(-0.7 + Math.sin(t / 7) * 0.15);
+  poly(c, [0, 0, -6, -20, -10, -12, -16, -12, -2, 4]); c.fill(); c.restore();
+  // 頭
+  paint('base'); ell(c, 10, -42, 8, 7); c.fill();
+  rrect(c, 12, -42, 12, 7, 3); c.fill();
+  paint('white'); poly(c, [6, -46, 2, -55, 9, -48]); c.fill(); poly(c, [11, -47, 10, -56, 15, -48]); c.fill();
+  paint('eye'); ell(c, 14, -44, 1.6, 1.9); c.fill();
+  paint('eye-fire'); if (ext > 5) { ell(c, 27, -39, 3, 2); c.fill(); }
+  c.restore();
+}
+
+const SHAPES = { fox: shapeFox, cat: shapeCat, golem: shapeGolem, sylph: shapeSylph, knight: shapeKnight, thunder: shapeThunder, mirror: shapeMirror, tree: shapeTree, boar: shapeBoar, dragon: shapeDragon };
 
 // 戦いの様子 → 姿の数
 export function poseOf(f, t, famId) {
@@ -130,7 +303,7 @@ export function poseOf(f, t, famId) {
   if (m === 'hit') { P.lean = -6; P.flash = f.stun > 10 ? 1 : 0; }
   if (m === 'crush') { P.lean = -4; P.crouch = 5; P.bob = Math.sin(t) * 1.5; }
   if (m === 'down') {
-    const up = famId === 'golem' || famId === 'sylph';
+    const up = ['golem', 'sylph', 'knight', 'mirror', 'tree', 'dragon', 'thunder'].includes(famId);
     P.rot = up ? -Math.PI / 2 : 0.35; P.lean = 0; P.crouch = up ? 0 : 6; P.lg = [4, -4];
   }
   if (m === 'jump' || m === 'hover') { P.lg = [3, -3]; P.tail = -0.4; }
@@ -252,7 +425,7 @@ export function drawStage(ctx, w, h, ground, t) {
 // ── 飛び道具と光 ──
 export function drawProj(ctx, p, x, y, k, t) {
   const id = p.def === undefined ? '' : p.moveId;
-  const dir = p.vx > 0 ? 1 : -1;
+  const dir = p.vx > 0 ? 1 : p.vx < 0 ? -1 : p.face || 1;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir, 1);
@@ -270,6 +443,27 @@ export function drawProj(ctx, p, x, y, k, t) {
       const h = (10 + ((i * 7 + t) % 9)) * k;
       ctx.beginPath(); ctx.moveTo(-i * 12 * k - 8 * k, 0); ctx.lineTo(-i * 12 * k, -h); ctx.lineTo(-i * 12 * k + 8 * k, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
     }
+  } else if (p.kind === 'raiya') {
+    ctx.shadowColor = '#fff3a8'; ctx.shadowBlur = 14 * k;
+    ctx.strokeStyle = '#fff6b0'; ctx.lineWidth = 3 * k;
+    ctx.beginPath(); ctx.moveTo(-26 * k, 0); ctx.lineTo(-14 * k, -4 * k); ctx.lineTo(-6 * k, 3 * k); ctx.lineTo(10 * k, -1 * k); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; poly(ctx, [10 * k, -4 * k, 18 * k, 0, 10 * k, 4 * k]); ctx.fill();
+  } else if (p.kind === 'rakurai') {
+    const hh = 127 * k;
+    ctx.shadowColor = '#fff3a8'; ctx.shadowBlur = 20 * k;
+    ctx.strokeStyle = (t >> 1) % 2 ? '#ffffff' : '#ffe45a'; ctx.lineWidth = 5 * k;
+    ctx.beginPath(); ctx.moveTo(0, -hh);
+    for (let i = 1; i <= 6; i++) ctx.lineTo(((i % 2) * 2 - 1) * 9 * k, -hh + (2 * hh * i) / 6);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,240,150,0.35)'; ctx.beginPath(); ctx.ellipse(0, hh, 26 * k, 5 * k, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (p.kind === 'tanemaki') {
+    const b = 16 * k;
+    ctx.fillStyle = '#5a3a20'; ctx.beginPath(); ctx.ellipse(0, b, 9 * k, 3 * k, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8fc45a';
+    const sway = Math.sin(t / 8) * 1.5 * k;
+    poly(ctx, [0, b, -1 * k + sway, b - 10 * k, 1.5 * k + sway, b - 10 * k]); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-4 * k + sway, b - 10 * k, 4 * k, 2 * k, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(4 * k + sway, b - 11 * k, 4 * k, 2 * k, 0.5, 0, Math.PI * 2); ctx.fill();
   } else if (p.kind === 'tsumuji') {
     ctx.strokeStyle = '#c8fff4'; ctx.shadowColor = '#7fffe0'; ctx.shadowBlur = 10 * k; ctx.lineWidth = 3 * k;
     for (let i = 0; i < 4; i++) {

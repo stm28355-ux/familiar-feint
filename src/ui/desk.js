@@ -81,9 +81,9 @@ export function createDesk(app) {
 
   // ── 使い魔・盤の大きさ・魔力 ──
   function renderTop() {
-    $('fam-pick').innerHTML = FAMILIAR_ORDER.map((id) => {
+    $('fam-pick').innerHTML = app.ownedList().map((id) => {
       const f = FAMILIARS[id];
-      return `<button class="fam-btn${id === app.fam ? ' on' : ''}" data-fam="${id}" style="--fc:${f.color}"><canvas width="80" height="80" data-fam="${id}"></canvas><span><b>${f.name}</b><small>${f.style}</small></span></button>`;
+      return `<button class="fam-btn${id === app.fam ? ' on' : ''}" data-fam="${id}" style="--fc:${f.color}" title="${f.name}（${f.style}）"><canvas width="80" height="80" data-fam="${id}"></canvas><span><b>${f.name}</b><small>${f.style}</small></span></button>`;
     }).join('');
     $('fam-pick').querySelectorAll('canvas').forEach((cv) => {
       const c = cv.getContext('2d');

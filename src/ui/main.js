@@ -83,6 +83,9 @@ app.show = (name) => {
 // 盤のマスの大きさ：64px（D3）。9×9 は画面の高さに収まるよう縮める
 app.cell = (size) => Math.min(app.settings.d3, Math.floor((window.innerHeight - 190) / size));
 
+// 持っている使い魔（物語で増える。今は全部）
+app.ownedList = () => FAMILIAR_ORDER.filter((id) => !app.owned || app.owned.includes(id));
+
 app.youSpec = (fam) => {
   const bd = cloneBoard(app.boards[fam]);
   return { fam, board: bd, name: bd.name || 'あなたの術式', you: true, bonus: bonusOrbs(fam, bd.size) };

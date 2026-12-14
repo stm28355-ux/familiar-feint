@@ -78,7 +78,7 @@ export function parseGrid(rows, name = '') {
 const ALPH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_~';
 const TYPES = Object.keys(CHIPS);
 export const STRING_VERSION = 1;
-const FAM_CODE = { fox: 'f', cat: 'c', golem: 'g', sylph: 's', knight: 'k', raicho: 'r', mirror: 'm', treant: 't', boar: 'b', dragon: 'd' };
+const FAM_CODE = { fox: 'f', cat: 'c', golem: 'g', sylph: 's', knight: 'k', thunder: 'r', mirror: 'm', tree: 't', boar: 'b', dragon: 'd' };
 const FAM_FROM = Object.fromEntries(Object.entries(FAM_CODE).map(([k, v]) => [v, k]));
 
 export function encodeProgram(famId, bd) {

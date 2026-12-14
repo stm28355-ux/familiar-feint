@@ -59,7 +59,9 @@ svg { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round
 
 #center { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .desk-top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
-.fam-pick { display: flex; gap: 6px; }
+.fam-pick { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.fam-btn:not(.on) span { display: none; }
+.fam-btn:not(.on) { padding: 3px; }
 .fam-btn { display: flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); cursor: pointer; }
 .fam-btn canvas { width: 40px; height: 40px; border-radius: 8px; background: #2a2540; }
 .fam-btn.on { border-color: var(--fc, var(--gold2)); background: #2d2744; box-shadow: 0 0 0 2px color-mix(in srgb, var(--fc) 40%, transparent); }

@@ -98,7 +98,7 @@ export const FAMILIARS = {
     sp: [
       { id: 'tsukami', kind: 'throw', name: 'つかみ投げ', short: 'ダメージ大の投げ', cost: 2, atk: true, where: 'ground',
         s: 8, a: 3, r: 20,
-        hits: [{ f: 8, len: 3, box: [150, 1000, 0, 1000], dmg: 24, throw: true, kd: true }] },
+        hits: [{ f: 8, len: 3, box: [150, 1000, 0, 1000], dmg: 21, throw: true, kd: true }] },
       { id: 'jinarashi', kind: 'proj', name: '地ならし', short: '地を這う下段の波', cost: 3, atk: true, where: 'ground',
         s: 18, a: 3, r: 16,
         proj: { f: 18, x: 450, box: [-250, 250, 0, 300], vx: 45, range: 6000, dmg: 12, chip: orb(1.5), hs: 20, bs: 14, lv: 'low' } },
@@ -107,7 +107,7 @@ export const FAMILIARS = {
     ],
   },
   sylph: {
-    id: 'sylph', name: '風の精', mana: 40, hp: 85, orbs: 10, regen: 36, color: '#5fd6c4', glow: '#c8fff4',
+    id: 'sylph', name: '風の精', mana: 40, hp: 95, orbs: 10, regen: 36, color: '#5fd6c4', glow: '#c8fff4',
     walk: 26, back: 22, style: '空中', jumpVy: 92, gravity: 4,
     strike: strike({ s: 5, r: 10, reach: 950, dmg: 6 }),
     air: airStrike({ dmg: 7, reach: 850 }),
@@ -115,7 +115,7 @@ export const FAMILIARS = {
       { id: 'uku', kind: 'hover', name: '浮く', short: '空中に止まる', cost: 2, atk: false, where: 'both' },
       { id: 'kyukouka', kind: 'dive', name: '急降下', short: '斜め下へ。上から', cost: 2, atk: true, where: 'both', flip: true,
         s: 4, a: 999, r: 14, untilLand: true, dive: { vx: 60, vy: -60, hop: 10, hopVy: 60 },
-        hits: [{ f: 4, len: 999, box: [0, 650, -200, 300], dmg: 11, chip: orb(1), hs: 18, bs: 12, lv: 'over' }] },
+        hits: [{ f: 4, len: 999, box: [0, 650, -200, 300], dmg: 12, chip: orb(1), hs: 18, bs: 12, lv: 'over' }] },
       { id: 'tsumuji', kind: 'proj', name: 'つむじ風', short: '押し返す飛び道具', cost: 3, atk: true, where: 'both',
         s: 14, a: 2, r: 16,
         proj: { f: 14, x: 400, box: [-250, 250, 200, 900], vx: 35, range: 5000, dmg: 5, chip: orb(1), hs: 20, bs: 14, lv: 'mid', push: 1800, pushBlock: 1200 } },

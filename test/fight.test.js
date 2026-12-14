@@ -54,7 +54,7 @@ test('投げはガードを無視する', () => {
   const guard = parseGrid(['S>  g:0>']);
   const st = createFight(spec('golem', grab), spec('fox', guard));
   runUntil(st, () => st.events.some((e) => e.type === 'throw'), 900);
-  assert.equal(st.fighters[1].hp, st.fighters[1].maxHp - 24);
+  assert.equal(st.fighters[1].hp, st.fighters[1].maxHp - st.fighters[0].fam.sp[0].hits[0].dmg);
 });
 
 test('打撃はガードで止まり、気力が削れる。尽きると崩れる', () => {

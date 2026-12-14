@@ -1,0 +1,12 @@
+{
+  "name": "familiar-feint",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "召喚術師が使い魔に術式（紋の盤）を渡して戦わせる、横から見る1対1の格闘",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "measure": "node tools/measure.mjs",
+    "serve": "node tools/serve.mjs 5241"
+  }
+}

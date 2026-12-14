@@ -33,7 +33,7 @@ export function createExtra(app) {
     $('versus').innerHTML = `<div class="vs-head"><b>対戦</b><span class="hint">文字列を2つ貼ると、同じ決まりで戦う。同じ2つの文字列は、何度見ても同じ試合になる。</span></div>
       <div class="vs-grid">${side('a', 'あなた（左）')}${side('b', '相手（右）')}</div>
       <div class="row" style="justify-content:center"><span class="rule ${rule}">${ok ? (rule === 'normal' ? '通常（魔力の上限 100）' : 'アンリミテッド（上限を超えた術式がある。気力は両方 +4）') : '2つとも正しい文字列を入れる'}</span>
-      <button class="btn primary" id="vs-go" ${ok ? '' : 'disabled'}>▷ 戦う</button></div>`;
+      <button class="btn primary" id="vs-go" ${ok ? '' : 'disabled title="左右の両方に、正しい術式の文字列を入れると押せる"'}>▷ 戦う</button></div>`;
     paintFaces($('versus'));
     ['a', 'b'].forEach((k) => { $(`vs-${k}`).oninput = (e) => { X.vs[k] = e.target.value.trim(); X.renderVs(); $(`vs-${k}`).focus(); }; });
     $('vs-mine').onclick = () => { X.vs.a = encodeProgram(app.fam, app.boards[app.fam]); X.renderVs(); };

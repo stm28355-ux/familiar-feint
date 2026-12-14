@@ -5,6 +5,7 @@ import { BOTS, botById, DUMMY } from '../core/bots.js';
 import { createDesk } from './desk.js';
 import { createArena } from './arena.js';
 import { createStory } from './story-ui.js';
+import { createExtra } from './extra.js';
 import { progressOf, MATCHES, MATCH, PEOPLE } from '../core/story.js';
 import { GLOSSARY } from './text.js';
 import { drawStage, drawFamiliar, poseOf } from './art.js';
@@ -78,6 +79,9 @@ app.show = (name) => {
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
   if (name === 'desk') desk.render();
   if (name === 'map') story.render();
+  if (name === 'versus') extra.renderVs();
+  if (name === 'book') extra.renderBook();
+  if (name === 'records') extra.renderRec();
 
   if (name === 'arena') {
     // 机で盤を直したら、上の「試合」から直した術式で始め直す
@@ -186,6 +190,7 @@ $('ver').textContent = `${VERSION} 試作`;
 const desk = createDesk(app);
 const arena = createArena(app);
 const story = createStory(app);
+const extra = createExtra(app);
 app.desk = desk;
 app.storyUI = story;
 app.arena = arena;
@@ -222,6 +227,7 @@ if (q.get('stars')) {
   for (const m of MATCHES) { app.story.stars[m.id] = 1; if (m.id === upto) break; }
   app.started = true;
 }
+if (q.get('vsb')) extra.vs.b = q.get('vsb');
 if (q.get('match')) { app.ctx = { match: q.get('match') }; app.started = true; app.show('desk'); }
 else if (!q.get('scene')) app.show(q.get('screen') || 'map');
 if (!app.started && !q.toString()) title();

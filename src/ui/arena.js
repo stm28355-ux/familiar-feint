@@ -306,6 +306,7 @@ export function createArena(app) {
     const name = (k) => `${FAMILIARS[A.specs[k].fam].name}（${A.specs[k].name || ''}）`;
     const head = st.winner < 0 ? '引き分け' : `${name(st.winner)}の勝ち`;
     const extra = app.storyUI.result(st);
+    if (app.fightVs) { app.fightVs = false; app.record(st, 'vs'); app.save(); }
     const next = !!app.storyUI.afterTalk;
     app.modal('試合の結果', `<div class="result"><div class="big">${head}</div><p>${st.reason === 'ko' ? '倒した' : '時間切れ（残りの体力の割合）'}・${(st.t / C.TPS).toFixed(1)}秒</p>${extra}
       <table><tr><th></th><th>${FAMILIARS[A.specs[0].fam].name}</th><th>${FAMILIARS[A.specs[1].fam].name}</th></tr>

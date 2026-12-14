@@ -9,7 +9,7 @@ import { drawFamiliar, poseOf, famPal } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 
-const DESC = {
+export const DESC = {
   dist: '相手とのすき間で分ける',
   omove: '相手の技が今どの段か',
   oheight: '相手が空中か、しゃがんでいるか',

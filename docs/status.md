@@ -2,7 +2,7 @@
 
 新しい会話でも、ここと docs/decisions.md・docs/plan.md から続けられるようにする。時刻は日本時間。
 
-## 今（12/14 10:50）
+## 今（12/14 10:10）
 
 - 工程1 済：未決事項は全部推しで決定（人、12/14 09:30）。企画は `docs/plan.md`、決めたことは `docs/decisions.md`。
 - 工程2 済：心臓部 `src/core/`（`data.js` 数と使い魔4体・紋の種類、`program.js` 盤の形・ボット用の書き方 parseGrid・対戦の文字列、`fight.js` 1刻みの計算、`bots.js` AI の術式10と稽古人形）。テスト 11（`npm test`）。総当たり `npm run measure`（90試合 0.1秒）。

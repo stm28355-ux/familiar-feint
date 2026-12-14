@@ -150,7 +150,8 @@ export function poseOf(f, t, famId) {
 }
 
 // ── A：ドット絵 ──
-const SPR = 64;
+// 倒れて回っても頭やしっぽが切れないよう、枠は体より広く取る
+const SPR = 112;
 let sprCanvas = null;
 function sprite() {
   if (!sprCanvas) {
@@ -166,7 +167,7 @@ function drawPixel(ctx, famId, P, x, y, scale, face) {
   const c = cv.getContext('2d', { willReadFrequently: true });
   c.clearRect(0, 0, SPR, SPR);
   c.save();
-  c.translate(32, 62);
+  c.translate(56, 104);
   if (P.rot) { c.translate(0, -2); c.rotate(P.rot); c.translate(14, 0); }
   const pal = famPal(famId);
   const paint = (k) => {
@@ -197,90 +198,16 @@ function drawPixel(ctx, famId, P, x, y, scale, face) {
   ctx.globalAlpha = P.alpha;
   ctx.translate(x, y);
   ctx.scale(face * scale, scale);
-  ctx.drawImage(cv, -32, -62);
+  ctx.drawImage(cv, -56, -104);
   ctx.restore();
 }
 
-// ── B：切り絵・影絵 ──
-function drawShadow(ctx, famId, P, x, y, scale, face) {
-  const pal = famPal(famId);
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(face * scale, scale);
-  ctx.globalAlpha = P.alpha;
-  if (P.rot) { ctx.translate(0, -2); ctx.rotate(P.rot); ctx.translate(14, 0); }
-  // 縁の光（後ろに少し大きく）
-  const rim = (k) => {
-    if (k === 'eye' || k === 'eye-fire') { ctx.fillStyle = 'rgba(0,0,0,0)'; return; }
-    ctx.fillStyle = P.flash ? '#ffffff' : pal.base;
-  };
-  ctx.save();
-  ctx.shadowColor = pal.base;
-  ctx.shadowBlur = 10 * scale;
-  ctx.translate(-0.6, -0.6);
-  SHAPES[famId](ctx, P, rim);
-  ctx.restore();
-  const body = (k) => {
-    if (k === 'eye') { ctx.fillStyle = P.flash ? '#fff' : pal.glow; ctx.shadowColor = pal.glow; ctx.shadowBlur = 8 * scale; return; }
-    if (k === 'eye-fire') { ctx.fillStyle = pal.fire; ctx.shadowColor = pal.fire; ctx.shadowBlur = 12 * scale; return; }
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = P.flash ? '#f4f4ff' : k === 'light' ? '#1d1a2a' : k === 'dark' ? '#07060b' : '#100e18';
-  };
-  SHAPES[famId](ctx, P, body);
-  ctx.restore();
-}
-
-export function drawFamiliar(ctx, style, famId, P, x, y, scale, face) {
-  if (style === 'B') drawShadow(ctx, famId, P, x, y, scale, face);
-  else drawPixel(ctx, famId, P, x, y, scale, face);
+export function drawFamiliar(ctx, famId, P, x, y, scale, face) {
+  drawPixel(ctx, famId, P, x, y, scale, face);
 }
 
 // ── 場の背景 ──
-export function drawStage(ctx, style, w, h, ground, t) {
-  if (style === 'B') {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#1b1440');
-    g.addColorStop(0.6, '#3a2a63');
-    g.addColorStop(1, '#5b3f6e');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-    // 月
-    ctx.save();
-    ctx.shadowColor = '#fff2c4';
-    ctx.shadowBlur = 40;
-    ctx.fillStyle = '#fff0c8';
-    ctx.beginPath(); ctx.arc(w * 0.78, h * 0.26, h * 0.11, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-    // 重ねた紙の山
-    const layer = (col, base, amp, k, off) => {
-      ctx.fillStyle = col;
-      ctx.beginPath();
-      ctx.moveTo(0, h);
-      for (let x = 0; x <= w; x += 8) ctx.lineTo(x, base + Math.sin(x / k + off) * amp + Math.sin(x / (k * 0.37) + off * 2) * amp * 0.35);
-      ctx.lineTo(w, h);
-      ctx.closePath();
-      ctx.fill();
-    };
-    layer('#2c2150', ground - h * 0.42, h * 0.08, 140, 1);
-    layer('#211940', ground - h * 0.26, h * 0.06, 90, 3);
-    layer('#150f2b', ground - h * 0.12, h * 0.04, 60, 5);
-    // 舞台の床
-    ctx.fillStyle = '#0b0818';
-    ctx.fillRect(0, ground, w, h - ground);
-    ctx.strokeStyle = 'rgba(255,214,140,0.35)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(0, ground + 1); ctx.lineTo(w, ground + 1); ctx.stroke();
-    // 床の召喚陣
-    ctx.save();
-    ctx.translate(w / 2, ground + (h - ground) * 0.55);
-    ctx.scale(1, 0.18);
-    ctx.strokeStyle = 'rgba(255,214,140,0.25)';
-    ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(0, 0, w * 0.3, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, w * 0.24, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-    return;
-  }
+export function drawStage(ctx, w, h, ground, t) {
   // A：ドットの闘技場（夕暮れ）
   const px = 4;
   const g = ctx.createLinearGradient(0, 0, 0, ground);
@@ -323,7 +250,7 @@ export function drawStage(ctx, style, w, h, ground, t) {
 }
 
 // ── 飛び道具と光 ──
-export function drawProj(ctx, style, p, x, y, k, t) {
+export function drawProj(ctx, p, x, y, k, t) {
   const id = p.def === undefined ? '' : p.moveId;
   const dir = p.vx > 0 ? 1 : -1;
   ctx.save();
@@ -337,7 +264,7 @@ export function drawProj(ctx, style, p, x, y, k, t) {
     ctx.fillStyle = 'rgba(255,150,40,0.6)';
     for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(-i * r * 0.8, Math.sin((t + i * 5) / 3) * 3 * k, r * (1 - i * 0.22), 0, Math.PI * 2); ctx.fill(); }
   } else if (p.kind === 'jinarashi') {
-    ctx.fillStyle = style === 'B' ? '#0c0a14' : '#7d6a58';
+    ctx.fillStyle = '#7d6a58';
     ctx.strokeStyle = '#ffb36b'; ctx.lineWidth = 2;
     for (let i = 0; i < 4; i++) {
       const h = (10 + ((i * 7 + t) % 9)) * k;

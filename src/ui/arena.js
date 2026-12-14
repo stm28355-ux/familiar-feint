@@ -148,9 +148,8 @@ export function createArena(app) {
     const W = cv.width;
     const H = cv.height;
     const kk = k();
-    const style = app.settings.art;
-    drawStage(ctx, style, W, H, ground(), A.frame);
-    const scale = style === 'A' ? Math.max(1, Math.round((1000 * kk) / 56)) : (1000 * kk) / 56;
+    drawStage(ctx, W, H, ground(), A.frame);
+    const scale = Math.max(1, Math.round((1000 * kk) / 56));
     // 影
     for (const f of st.fighters) {
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
@@ -175,7 +174,7 @@ export function createArena(app) {
     }
     for (const f of st.fighters) {
       const P = poseOf(f, A.frame + f.side * 17, f.fam.id);
-      drawFamiliar(ctx, style, f.fam.id, P, toX(f.x), toY(f.y), scale, f.face);
+      drawFamiliar(ctx, f.fam.id, P, toX(f.x), toY(f.y), scale, f.face);
       // 出だしの印（相手に見える段）
       const ms = moveState(f);
       if (ms <= 2 && f.mode === 'act') {
@@ -188,7 +187,7 @@ export function createArena(app) {
         ctx.restore();
       }
     }
-    for (const p of st.projs) drawProj(ctx, style, p, toX(p.x), toY(p.y + (p.def.box[2] + p.def.box[3]) / 2), Math.max(0.8, kk * 7.5), A.frame);
+    for (const p of st.projs) drawProj(ctx, p, toX(p.x), toY(p.y + (p.def.box[2] + p.def.box[3]) / 2), Math.max(0.8, kk * 7.5), A.frame);
     A.fx = A.fx.filter((f) => f.age < f.life);
     for (const f of A.fx) { drawFx(ctx, f, Math.max(0.8, kk * 7.5)); f.age++; }
     drawHud(st);

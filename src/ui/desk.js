@@ -89,7 +89,7 @@ export function createDesk(app) {
       const c = cv.getContext('2d');
       const id = cv.dataset.fam;
       c.clearRect(0, 0, 80, 80);
-      drawFamiliar(c, app.settings.art, id, poseOf({ mode: 'idle' }, 0), 40, 74, id === 'golem' ? 1.15 : 1.3, 1);
+      drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0), 40, 74, id === 'golem' ? 1.15 : 1.3, 1);
     });
     $('fam-pick').querySelectorAll('.fam-btn').forEach((b) => {
       b.onclick = () => { app.fam = b.dataset.fam; st.sel = -1; st.tool = null; app.save(); sfx.click(); render(); };
@@ -140,7 +140,7 @@ export function createDesk(app) {
     const c = sel >= 0 ? bd.cells[sel] : null;
     const kind = c && CHIPS[c.t].cat === 'judge' ? st.kind : 'w';
     $('board-wrap').innerHTML = boardSVG(bd, app.fam, {
-      cell: app.settings.d3, sel, handles: !!c && c.t !== 'warp', handleKind: kind,
+      cell: app.cell(bd.size), sel, handles: !!c && c.t !== 'warp', handleKind: kind,
       hover: st.tool ? st.hover : -1, ghost: st.tool && st.hover >= 0 && !bd.cells[st.hover] ? st.tool : null,
     });
     const svg = $('board-wrap').querySelector('svg');
@@ -255,6 +255,11 @@ export function createDesk(app) {
     } else if (d.num) {
       const step = d.step || 1;
       vals = `<div class="vals"><button data-dv="${-step}">−</button><button class="on" disabled>${c.v}${d.unit}</button><button data-dv="${step}">＋</button></div>`;
+      if (c.t === 'wait') {
+        // 技の長さに合わせて待てるように、長さを並べて押せるようにする
+        const lens = moveRows(FAMILIARS[app.fam]).map(([, , m, name]) => [name, lenOf(m)]).filter(([, L]) => L && !L.land && L.total <= d.num[1]);
+        vals += `<div class="hint" style="margin:6px 0 2px">技の長さに合わせる（出だし＋本体＋戻り）</div><div class="vals">${lens.map(([name, L]) => `<button data-set-wait="${L.total}" class="${c.v === L.total ? 'on' : ''}">${name} ${L.total}</button>`).join('')}</div>`;
+      }
     } else if (c.t === 'warp') {
       vals = `<div class="row"><button class="btn" id="warp-pick">${st.warpPick ? '盤のマスを押す…' : '行き先を選ぶ'}</button><span class="hint">行き先 ${(c.v % bd.size) + 1} 列 ${Math.floor(c.v / bd.size) + 1} 行</span></div>`;
     }
@@ -262,6 +267,7 @@ export function createDesk(app) {
     const dirs = c.t === 'warp' ? '' : isJ ? dirBtns('a', 'y', '○') + dirBtns('b', 'n', '×') : dirBtns('a', 'w', '→');
     el.innerHTML = `<div class="sel-head">${chipIcon(c, app.fam, 48)}<div><div class="nm">${chipLabel(c, app.fam)}</div><div class="dsc">${c.t === 'sp' ? FAMILIARS[app.fam].sp[c.v | 0].short : DESC[c.t] || ''}</div></div></div>${vals}${dirs}${c.t !== 'start' ? '<div class="row"><button class="btn" id="sel-del">外す</button></div>' : ''}`;
     el.querySelectorAll('[data-v]').forEach((b) => { b.onclick = () => { pushUndo(); c.v = Number(b.dataset.v); setBoard(bd); sfx.click(); render(); }; });
+    el.querySelectorAll('[data-set-wait]').forEach((b) => { b.onclick = () => { pushUndo(); c.v = Number(b.dataset.setWait); setBoard(bd); sfx.click(); render(); }; });
     el.querySelectorAll('[data-dv]').forEach((b) => {
       b.onclick = () => {
         pushUndo();
@@ -279,14 +285,24 @@ export function createDesk(app) {
   }
 
   // ── 使い魔の技 ──
-  function renderMoves() {
-    const f = FAMILIARS[app.fam];
-    const rows = [
+  function moveRows(f) {
+    return [
       ['strike', 0, f.strike, '打撃'],
       ['strike', 0, f.air, '空中の打撃'],
       ...f.sp.map((m, k) => ['sp', k, m, m.name]),
     ];
-    const maxT = 50;
+  }
+  // 技の長さ（刻み）。着くまで続く技は「着」で表す
+  function lenOf(m) {
+    if (m.kind === 'hover') return null;
+    const land = !!m.untilLand || m.a >= 999;
+    const a = land ? 0 : m.a;
+    return { s: m.s ?? 0, a, r: m.r ?? 0, land, total: (m.s ?? 0) + a + (m.r ?? 0) };
+  }
+  function renderMoves() {
+    const f = FAMILIARS[app.fam];
+    const rows = moveRows(f);
+    const maxT = Math.max(40, ...rows.map(([, , m]) => (lenOf(m)?.total || 0) + 4));
     $('moves').innerHTML = `<h3>${f.name}の技 <span class="hint" style="margin:0">体力 ${f.hp}・気力 ${f.orbs}玉（${(f.regen / 60).toFixed(1)}秒で1つ戻る）</span></h3>` + rows.map(([t, v, m, name]) => {
       const tags = [];
       const lv = m.hits?.[0]?.lv || m.proj?.lv;
@@ -299,11 +315,12 @@ export function createDesk(app) {
       if (m.where === 'air') tags.push('<span class="tag">空中</span>');
       if (m.where === 'both') tags.push('<span class="tag">空中でも</span>');
       const dmg = m.hits?.length ? m.hits.reduce((s, h) => s + h.dmg, 0) : m.proj?.dmg || m.counter?.dmg || 0;
-      const a = Math.min(m.a, 20);
+      const L = lenOf(m);
       const w = (n) => `${Math.max(0, (n / maxT) * 100)}%`;
-      const band = m.kind === 'hover' ? '' : `<div class="fband"><i class="s" style="width:${w(m.s ?? 0)}"></i><i class="a" style="width:${w(a)}"></i><i class="r" style="width:${w(m.r ?? 0)}"></i></div>`;
+      const seg = (cls, n, lab) => (n > 0 || lab ? `<i class="${cls}" style="width:${w(Math.max(n, lab ? 9 : 0))}">${lab || n}</i>` : '');
+      const band = !L ? `<div class="flen"><span class="hint" style="margin:0">続ける行動（1回跳ぶごとに 60刻みまで）</span></div>` : `<div class="flen"><div class="fband">${seg('s', L.s)}${L.land ? seg('a', 0, '着くまで') : seg('a', L.a)}${seg('r', L.r)}</div><b class="ftot">${L.land ? `${L.s ? `${L.s}＋` : ''}着くまで＋${L.r}` : `計 ${L.total}`}</b></div>`;
       return `<div class="move-row">${chipIcon({ t, v }, app.fam, 22)}<div><div class="nm"><b>${name}</b><span class="cost">${'<i class="orb"></i>'.repeat(m.cost)}</span>${dmg ? `<span class="tag">${dmg}</span>` : ''}${tags.join('')}</div>${band}</div></div>`;
-    }).join('') + '<p class="hint">帯：<b style="color:#f5c542">出だし</b>・<b style="color:#ff5a4a">本体</b>・<b style="color:#5a8cff">戻り</b>（長さは刻み）</p>';
+    }).join('') + '<p class="hint">帯：<b style="color:#f5c542">出だし</b>・<b style="color:#ff5a4a">本体</b>・<b style="color:#5a8cff">戻り</b>（数は刻み。1秒＝60刻み）</p>';
   }
 
   // ── 試す・保存・文字列 ──

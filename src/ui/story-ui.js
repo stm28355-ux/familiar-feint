@@ -3,7 +3,7 @@ import { MATCHES, MATCH, PEOPLE, UNLOCKS, progressOf, starsOf, REMATCH_IDS, rema
 import { STORY_ANSWERS } from '../core/story-answers.js';
 import { FAMILIARS, CHIPS, manaOf, bonusOrbs } from '../core/data.js';
 import { cloneBoard, decodeProgram } from '../core/program.js';
-import { drawFace, drawFamiliar, poseOf, PLACE_OF } from './art.js';
+import { drawFace, drawFamiliar, poseOf, PLACE_OF, drawStage } from './art.js';
 import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -24,8 +24,9 @@ export function paintFaces(root = document) {
     const c = cv.getContext('2d');
     const id = cv.dataset.famicon;
     c.clearRect(0, 0, cv.width, cv.height);
-    const k = cv.width / 80;
-    drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0, id), 40 * k, 74 * k, (id === 'golem' || id === 'knight' || id === 'tree' ? 1.1 : 1.25) * k, 1);
+    const k = Math.min(cv.width, cv.height) / 80;
+    if (cv.dataset.place) drawStage(c, cv.width, cv.height, Math.round(cv.height * 0.86), 0, cv.dataset.place);
+    drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0, id), cv.width / 2, (cv.dataset.place ? 76 : 74) * k, (id === 'golem' || id === 'knight' || id === 'tree' ? 1.1 : 1.25) * k, cv.dataset.place ? -1 : 1);
   });
 }
 
@@ -43,7 +44,7 @@ export function createStory(app) {
       const opens = UNLOCKS[m.id] ? `<span class="tag">開く：${UNLOCKS[m.id].map((k) => CHIPS[k].name).join('・')}</span>` : '';
       return `<button class="mcard k-${m.kind}${open ? '' : ' locked'}${stars ? ' won' : ''}" data-match="${m.id}" ${open ? '' : 'disabled'}>
         <div class="mc-top">${open ? faceCanvas(m.who, 44) : '<span class="lock">？</span>'}<div><small>${KIND[m.kind]}</small><b>${open ? m.title.replace(/^(稽古|メイン|サイド|本気：)\d? ?/, '') : '……'}</b><small>${open ? who.name : ''}</small></div></div>
-        <div class="mc-bot">${open ? `<canvas width="40" height="40" data-famicon="${m.opp.fam}"></canvas>` : ''}<span class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></span><span class="mana-lim">魔力 ${m.mana}</span></div>
+        <div class="mc-bot">${open ? `<canvas class="mc-place" width="104" height="44" data-famicon="${m.opp.fam}" data-place="${PLACE_OF[m.who]}"></canvas>` : ''}<span class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></span><span class="mana-lim">魔力 ${m.mana}</span></div>
         ${open ? `<div class="mc-tags">${reward}${opens}</div>` : ''}
       </button>`;
     };

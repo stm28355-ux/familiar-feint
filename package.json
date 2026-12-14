@@ -1,6 +1,6 @@
 {
   "name": "familiar-feint",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "召喚術師が使い魔に術式（紋の盤）を渡して戦わせる、横から見る1対1の格闘",

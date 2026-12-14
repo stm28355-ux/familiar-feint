@@ -204,6 +204,24 @@ export function createArena(app) {
     for (const f of A.fx) { drawFx(ctx, f, Math.max(0.8, kk * 7.5)); f.age++; }
     drawHud(st);
     drawBand();
+    if (st.over) drawEnd(st, W, H);
+  }
+
+  // 試合の終わりの大きな文字
+  function drawEnd(st, W, H) {
+    const txt = st.reason === 'ko' ? '倒した！' : '時間切れ';
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,8,20,0.35)';
+    ctx.fillRect(0, H * 0.3, W, H * 0.3);
+    ctx.font = `bold ${Math.round(H * 0.16)}px "M PLUS Rounded 1c", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#2a1430';
+    ctx.strokeText(txt, W / 2, H * 0.45);
+    ctx.fillStyle = st.winner < 0 ? '#cfe4ff' : '#ffd25a';
+    ctx.fillText(txt, W / 2, H * 0.45);
+    ctx.restore();
   }
 
   function drawHud(st) {

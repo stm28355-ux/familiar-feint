@@ -10,8 +10,8 @@ export const C = {
   CROUCH_H: 600,
   AIR_H: 800,
   ORB: 3600,
-  NEAR: 500,          // すき間がこれ以下なら「近い」（どの打撃も届く）
-  MID: 3000,          // これ以下なら「中」、それより上は「遠い」
+  NEAR: 500,          // すき間がこれ以下なら「近」（どの打撃も届く）
+  MID: 1300,          // これ以下なら「中」（槍突き・火の息などの中の間合いの技が届く）、それより上は「遠」
   WALL_ZONE: 1000,    // 壁から 1体分
   START_GAP: 2200,
   PROJ_NEAR: 1400,    // 飛んでくる物が「近い」（前へ跳べば越えられる長さ）
@@ -76,7 +76,7 @@ export const FAMILIARS = {
   },
   cat: {
     id: 'cat', name: '影猫', mana: 45, hp: 90, orbs: 10, regen: 36, color: '#9a7cf0', glow: '#d6c8ff',
-    walk: 34, back: 24, style: '近い・速い',
+    walk: 34, back: 24, style: '近・速い',
     strike: strike({ s: 4, r: 9, reach: 950, dmg: 6 }),
     air: airStrike({ dmg: 6 }),
     sp: [
@@ -92,7 +92,7 @@ export const FAMILIARS = {
   },
   golem: {
     id: 'golem', name: '石の番人', mana: 55, hp: 132, orbs: 7, regen: 42, color: '#9aa6b8', glow: '#ffb36b',
-    walk: 22, back: 16, style: '近い・重い',
+    walk: 22, back: 16, style: '近・重い',
     strike: { ...strike({ s: 6, r: 13, reach: 1000, dmg: 9 }) },
     air: airStrike({ dmg: 9 }),
     sp: [
@@ -139,7 +139,7 @@ export const FAMILIARS = {
   },
   thunder: {
     id: 'thunder', name: '雷鳥', mana: 50, hp: 75, orbs: 11, regen: 36, color: '#ffd84a', glow: '#fff3a8',
-    walk: 26, back: 24, style: '遠い', jumpVy: 90,
+    walk: 26, back: 24, style: '遠', jumpVy: 90,
     strike: strike({ s: 5, r: 11, reach: 900, dmg: 5 }),
     air: airStrike({ dmg: 6 }),
     sp: [
@@ -160,7 +160,7 @@ export const FAMILIARS = {
     air: airStrike({ dmg: 6 }),
     sp: [
       { id: 'kagamigaeshi', kind: 'move', name: '鏡返し', short: '飛び道具を相手へ返す', cost: 2, atk: false, where: 'ground',
-        s: 2, a: 22, r: 10, reflect: true },
+        s: 2, a: 34, r: 10, reflect: true },
       { id: 'atemi', kind: 'counter', name: '当て身', short: '打撃を受けて返す', cost: 2, atk: true, where: 'ground',
         s: 3, a: 28, r: 12, counter: { dmg: 19 } },
       { id: 'matataki', kind: 'move', name: 'またたき', short: '短く消えて前へ。打撃・投げ・飛び道具を抜ける', cost: 1, atk: false, where: 'ground',
@@ -206,7 +206,7 @@ export const FAMILIARS = {
     strike: strike({ s: 5, r: 11, reach: 1000, dmg: 7 }),
     air: airStrike({ dmg: 7 }),
     sp: [
-      { id: 'hinoiki', kind: 'strike', name: '火の息', short: '近い〜中の広い炎（4段）', cost: 3, atk: true, cancel: false, where: 'ground',
+      { id: 'hinoiki', kind: 'strike', name: '火の息', short: '近〜中の広い炎（4段）', cost: 3, atk: true, cancel: false, where: 'ground',
         s: 8, a: 16, r: 16,
         hits: [0, 5, 10, 15].map((d) => ({ f: 8 + d, len: 2, box: [150, 1700, 200, 900], dmg: 6, chip: orb(0.7), hs: 16, bs: 10, lv: 'mid' })) },
       { id: 'tsubasauchi', kind: 'strike', name: '翼打ち', short: '上を打つ。戻りを切れる', cost: 2, atk: true, cancel: true, where: 'ground',
@@ -242,10 +242,10 @@ export const FAMILIAR_ORDER = ['fox', 'cat', 'golem', 'sylph', 'knight', 'thunde
 // vals：選べる値（判断の紋は値の意味を書く）
 export const CHIPS = {
   start: { cat: 'start', name: 'スタート' },
-  dist: { cat: 'judge', name: '距離', vals: ['近い', '中', '遠い'] },
+  dist: { cat: 'judge', name: '距離', vals: ['近', '中', '遠'] },
   omove: { cat: 'judge', name: '相手の動き', vals: ['出だし', '本体', '戻り', '攻撃していない'] },
   oheight: { cat: 'judge', name: '相手の高さ', vals: ['空中', 'しゃがみ'] },
-  proj: { cat: 'judge', name: '飛んでくる物', vals: ['近い', '遠い'] },
+  proj: { cat: 'judge', name: '飛んでくる物', vals: ['近', '遠'] },
   result: { cat: 'judge', name: '当たったか', vals: ['当たった', 'ガードされた'] },
   myen: { cat: 'judge', name: '自分の気力', num: [1, 12], unit: '玉以上' },
   count: { cat: 'judge', name: '数える', num: [2, 9], unit: '回目' },

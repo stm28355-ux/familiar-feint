@@ -79,9 +79,9 @@ export const MATCHES = [
   {
     id: 't5', kind: 't', title: '稽古5 振りで釣る', who: 'haruma', mana: 50, star3: 45, open: ['t4'],
     teach: ['myen', 'count', 'cut', 'wait'],
-    opp: { fam: 'doll', hp: 55, board: G(['S>  M:0>v  x:2>', '.   D:0>v  s>', '.   w:0>   .'], '受けて返す') },
-    answer: { fam: 'fox', board: G(['S>  M:0>v  g:0>  .     .      .', '.   D:0>v  s>    k:0>  z:24>  x:2>', '.   w:0>   .     .     .      .'], '振ってから払う') },
-    talk: ['この人形は、出だしを見ると「受けの構え」で返してくる。', '打撃をすぐ「切る」と、出す振りになる。構えが終わるまで「待つ」で待ってから払え。', '人形の構えは、出だし3・本体24・戻り18刻みじゃ。本体の間に打つと返されるぞ。'],
+    opp: { fam: 'doll', hp: 55, board: G(['S>  M:0>v  x:2>', '.   w:0>   .'], '受けて返す') },
+    answer: { fam: 'fox', board: G(['S>  M:0>v  g:0>  .', '.   D:0>v  s>    k:0v', '.   w:0v   x:2v  z:24<', '.   .      z:15>  .'], '振ってから払う') },
+    talk: ['この人形は、出だしを見ると「受けの構え」で返してくる。', '打撃をすぐ「切る」と、出す振りになる。構えの本体が終わるまで「待つ」で待ってから払え。払った後も少し待つと、起きた人形がまた振りに乗る。', '人形の構えは、出だし3・本体24・戻り18刻みじゃ。本体の間に打つと返されるぞ。'],
     after: ['振りは気力を使うだけで当たらん。だが相手を動かせる。これがこの術の芯じゃ。'],
   },
   {
@@ -108,26 +108,26 @@ export const MATCHES = [
   },
   {
     id: 'm3', kind: 'm', title: 'メイン3 森番', who: 'noa', mana: 70, star3: 55, open: ['m2'],
-    opp: { fam: 'tree', board: bot('tree-seed') },
+    opp: { fam: 'tree', board: G(['S>    D:0>v   M:0>v  x:2>  .', 'x:1^  D:1<v   x:3>   .     .', 'j:1v  P:0<v   .      .     .', '.     w:0>    .      .     .'], '種の庭') },
     talk: ['森では、ゆっくり根を張るものが勝つ。種を踏まないようにね。'],
     after: ['速いね。体力と残り時間を見る紋を持っていきなよ。'],
   },
   {
     id: 'm4', kind: 'm', title: 'メイン4 雷の塔', who: 'seira', mana: 80, star3: 65, open: ['m3'],
-    opp: { fam: 'thunder', board: bot('thunder-zone') },
+    opp: { fam: 'thunder', board: G(['S>    D:0>v   x:3>   .     .', '.     P:0>v   g:0>   .     .', '.     E:3>v   x:2>   .     .', '.     x:1>    .      .     .'], '雷の塔') },
     talk: ['塔の上まで来られたら相手をしてあげる。雷は待ってくれないわ。'],
     after: ['……届いたのね。9×9 の盤とワープの紋、使いこなせるかしら。'],
   },
   {
     id: 'm5', kind: 'm', title: 'メイン5 鏡の双子', who: 'luka', mana: 90, star3: 70, open: ['m4'], gives: 'dragon',
-    opp: { fam: 'mirror', board: bot('mirror-return') },
+    opp: { fam: 'mirror', board: G(['S>    P:0>v   x:1>   .     .', '.     D:0>v   M:0>v  x:2>  .', '.     w:0v    g:0>   .     .'], '鏡の返し') },
     talk: ['撃てば返す、打てば受ける。鏡の前では、出した手が全部こちらのものさ。'],
     after: ['見事だ。学院長が会いたがっている。この竜の卵を持っていってくれ。'],
   },
   {
     id: 'm6', kind: 'm', title: 'メイン6 学院長', who: 'vald', mana: 100, star3: 80, open: ['m5'],
-    opp: { fam: 'dragon', board: bot('dragon-fire') },
-    talk: ['術式は、書いた者の考えそのものだ。君の考えを見せてもらおう。', '竜の火の息は、近くでこそ熱い。間合いをどう取るかも、考えのうちだ。'],
+    opp: { fam: 'dragon', board: G(['S>  H:0>v  j:1^  .  O:2v>', '.  P:0>v  j:1>  M:0v>  N:2^v', 'M:0vv  D:0><  M:0>v  x:3v  w:0>', '.  .  x:3>  x:1v  .', '.  .  O:5v>  H:0<>  .'], '学院長の術式') },
+    talk: ['術式は、書いた者の考えそのものだ。君の考えを見せてもらおう。', '私の竜の術式は、君たちがここまで見せてきた手を読んでいる。同じ手のままでは通じんぞ。'],
     after: ['見事。君はもう、一人前の召喚術師だ。'],
   },
   // ── サイド（勝つと使い魔がもらえる） ──
@@ -135,7 +135,7 @@ export const MATCHES = [
     opp: { fam: 'cat', board: bot('cat-rush') },
     talk: ['この路地を通りたいなら、うちの猫に勝ってからだ。'], after: ['……そいつ、あんたについて行きたいってさ。'] },
   { id: 's2', kind: 's', title: 'サイド 丘の風', who: 'fuu', mana: 50, star3: 45, open: ['t6'], gives: 'sylph',
-    opp: { fam: 'sylph', board: bot('sylph-dive') },
+    opp: { fam: 'sylph', board: G(['S>    P:0>v   x:1>   .     .', '.     D:0>v   s>     k:1>  x:2>', '.     D:2>v   w:0>   .     .', '.     j:1>    x:2>   .     .'], '急降下の風') },
     talk: ['風は上から来るよ。見上げてごらん。'], after: ['風の精が、あなたを気に入ったみたい。'] },
   { id: 's3', kind: 's', title: 'サイド 石切り場', who: 'gan', mana: 60, star3: 55, open: ['m1'], gives: 'golem',
     opp: { fam: 'golem', board: bot('golem-grab') },

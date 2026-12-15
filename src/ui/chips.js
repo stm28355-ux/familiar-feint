@@ -161,11 +161,25 @@ export function boardSVG(bd, famId, opt = {}) {
     const y = Math.floor(opt.pc / n) * cs;
     out.push(`<rect x="${x + 2}" y="${y + 2}" width="${cs - 4}" height="${cs - 4}" rx="${cs * 0.2}" fill="none" stroke="#fff3b0" stroke-width="${Math.max(2, cs * 0.06)}"/>`);
   }
-  if (opt.sel >= 0) {
-    const x = (opt.sel % n) * cs;
-    const y = Math.floor(opt.sel / n) * cs;
-    out.push(`<rect x="${x + 1.5}" y="${y + 1.5}" width="${cs - 3}" height="${cs - 3}" rx="${cs * 0.16}" fill="none" stroke="#ffe08a" stroke-width="3" stroke-dasharray="6 4"/>`);
-    if (opt.handles) out.push(handles(opt.sel, n, cs, opt.handleKind));
+  // 選んだ紋（いくつでも）。動かしている間は元の場所を薄く
+  for (const i of opt.multi || (opt.sel >= 0 ? [opt.sel] : [])) {
+    const x = (i % n) * cs;
+    const y = Math.floor(i / n) * cs;
+    out.push(`<rect x="${x + 1.5}" y="${y + 1.5}" width="${cs - 3}" height="${cs - 3}" rx="${cs * 0.16}" fill="${opt.ghosts ? 'rgba(16,19,28,0.55)' : 'none'}" stroke="#ffe08a" stroke-width="3" stroke-dasharray="6 4"/>`);
+  }
+  if (opt.sel >= 0 && opt.handles && !opt.ghosts) out.push(handles(opt.sel, n, cs, opt.handleKind));
+  // ドラッグで動かす先（置けないときは赤）
+  for (const g of opt.ghosts || []) {
+    if (g.i < 0) continue;
+    const x = (g.i % n) * cs;
+    const y = Math.floor(g.i / n) * cs;
+    out.push(`<rect x="${x + 2}" y="${y + 2}" width="${cs - 4}" height="${cs - 4}" rx="${cs * 0.16}" fill="${opt.ghostBad ? 'rgba(255,90,74,0.25)' : 'rgba(255,224,138,0.18)'}" stroke="${opt.ghostBad ? '#ff5a4a' : '#ffe08a'}" stroke-width="2"/>`);
+    out.push(`<g opacity="0.75">${chipSVG(g.c, famId, x + pad, y + pad, chip)}</g>`);
+  }
+  // 囲んで選ぶ枠
+  if (opt.band) {
+    const [a, b, c2, d] = opt.band;
+    out.push(`<rect x="${Math.min(a, c2)}" y="${Math.min(b, d)}" width="${Math.abs(c2 - a)}" height="${Math.abs(d - b)}" fill="rgba(255,224,138,0.12)" stroke="#ffe08a" stroke-width="1.5" stroke-dasharray="5 4"/>`);
   }
   if (opt.hover >= 0 && opt.ghost) {
     const x = (opt.hover % n) * cs + pad;

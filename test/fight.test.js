@@ -77,7 +77,7 @@ test('出だしの長い投げは、打撃に止められる', () => {
 });
 
 test('大きい盤は1刻みに読む紋が少ない', () => {
-  const rows = ['S>  D:2>v  s>', '.   D:0>v  s>', '.   w:0>'];
+  const rows = ['S>  D:1>v  s>', '.   D:0>v  s>', '.   w:0>'];
   const small = parseGrid(rows);
   const big = { ...parseGrid(rows) };
   const b9 = emptyBoard(9);

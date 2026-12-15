@@ -40,3 +40,9 @@ test('★：勝つ・体力半分・魔力 n 以下', () => {
   assert.equal(starsOf(m, { winner: 0, hpPct: [40, 0] }, 99), 1);
   assert.equal(starsOf(m, { winner: 0, hpPct: [60, 0] }, 45), 3);
 });
+
+test('遊ぶ人に見せる術式は、読まれない紋がなく、盤が広すぎず、その時点で使える大きさ・紋・魔力の中', async () => {
+  const { auditAll } = await import('../src/core/audit.js');
+  const { rows, bad } = auditAll();
+  assert.equal(bad, 0, rows.filter((r) => r.startsWith('×')).join('\n'));
+});

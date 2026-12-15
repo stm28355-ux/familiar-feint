@@ -37,7 +37,7 @@ export const DESC = {
 const ARW = ['<path d="M10 16 V4 M5 9 L10 4 L15 9"/>', '<path d="M4 10 H16 M11 5 L16 10 L11 15"/>', '<path d="M10 4 V16 M5 11 L10 16 L15 11"/>', '<path d="M16 10 H4 M9 5 L4 10 L9 15"/>'];
 
 export function createDesk(app) {
-  const st = { cat: 'judge', tool: null, sel: -1, kind: 'y', hover: -1, undo: [], warpPick: false };
+  const st = { cat: 'judge', tool: null, sel: -1, multi: [], kind: 'y', hover: -1, undo: [], warpPick: false, drag: null };
   const D = { st };
 
   function board() { return app.boards[app.fam]; }
@@ -52,27 +52,19 @@ export function createDesk(app) {
     const all = Object.keys(CHIPS).filter((k) => (CHIPS[k].cat === st.cat) || (st.cat === 'flow' && k === 'start'));
     const list = all.filter((k) => open.has(k));
     st.lockedN = all.length - list.length;
-    const items = [];
-    for (const k of list) {
-      if (k === 'sp') {
-        for (let i = 0; i < 3; i++) items.push({ t: 'sp', v: i });
-      } else if (k === 'walk' || k === 'jump' || k === 'guard' || k === 'cut') {
-        CHIPS[k].vals.forEach((_, i) => items.push({ t: k, v: i }));
-      } else {
-        items.push({ t: k, v: defVal(k) });
-      }
-    }
+    // 1種類に1つ。値（近・中・遠、技の 1〜3 など）は置いた後に選ぶ
+    const items = list.map((k) => ({ t: k, v: defVal(k) }));
     $('shelf-list').innerHTML = items.map((c, i) => {
-      const on = st.tool && st.tool.t === c.t && st.tool.v === c.v;
-      const sub = c.t === 'sp' ? '' : CHIPS[c.t].vals && (c.t === 'walk' || c.t === 'jump' || c.t === 'guard' || c.t === 'cut') ? `<small>${CHIPS[c.t].vals[c.v]}</small>` : '';
-      return `<button class="chip-btn${on ? ' on' : ''}" data-i="${i}" title="${DESC[c.t] || ''}">${chipIcon(c, app.fam, 38)}<span>${chipLabel(c, app.fam)}${sub ? ' ' + sub : ''}</span></button>`;
+      const on = st.tool && st.tool.t === c.t;
+      const vals = c.t === 'sp' ? FAMILIARS[app.fam].sp.map((m, k) => k + 1) : CHIPS[c.t].vals && CHIPS[c.t].vals.length <= 4 ? CHIPS[c.t].vals : null;
+      const sub = vals ? `<small>${vals.join('・')}</small>` : CHIPS[c.t].num ? `<small>数を選ぶ</small>` : '';
+      return `<button class="chip-btn${on ? ' on' : ''}" data-i="${i}" title="${DESC[c.t] || ''}">${chipIcon(c, app.fam, 38)}<span>${c.t === 'sp' ? '特殊技' : CHIPS[c.t].name}</span>${sub}</button>`;
     }).join('');
     $('shelf-list').querySelectorAll('.chip-btn').forEach((b) => {
-      b.onclick = () => {
+      b.onpointerdown = (e) => {
+        if (e.button !== 0) return;
         const c = items[Number(b.dataset.i)];
-        st.tool = st.tool && st.tool.t === c.t && st.tool.v === c.v ? null : { ...c };
-        sfx.click();
-        renderShelf();
+        st.drag = { kind: 'shelf', c: { ...c }, x0: e.clientX, y0: e.clientY, on: false };
       };
     });
   }
@@ -96,7 +88,7 @@ export function createDesk(app) {
       drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0), 40, 74, id === 'golem' ? 1.15 : 1.3, 1);
     });
     $('fam-pick').querySelectorAll('.fam-btn').forEach((b) => {
-      b.onclick = () => { app.fam = b.dataset.fam; st.sel = -1; st.tool = null; app.save(); sfx.click(); render(); };
+      b.onclick = () => { app.fam = b.dataset.fam; select([]); st.tool = null; app.save(); sfx.click(); render(); };
     });
     const sizes = app.prog().sizes;
     document.querySelectorAll('#size-pick button').forEach((b) => {
@@ -136,51 +128,114 @@ export function createDesk(app) {
     }
     nb.cells.forEach((c) => { if (c && c.t === 'warp') c.v = 0; });
     setBoard(nb);
-    st.sel = -1;
+    select([]);
     sfx.click();
     render();
   }
 
   // ── 盤 ──
+  // 置く：棚の紋を押してマスを押す、または棚からドラッグ。置いたら手は空になり、置いた紋が選ばれる
+  // 動かす：紋をドラッグ。Shift・Ctrl を押しながら押すか、空きマスからドラッグで囲むと、いくつも選んでまとめて動かせる
+  function select(list) {
+    st.multi = [...new Set(list)].filter((i) => board().cells[i]);
+    st.sel = st.multi.length === 1 ? st.multi[0] : -1;
+    if (st.sel >= 0) st.kind = CHIPS[board().cells[st.sel].t].cat === 'judge' ? 'y' : 'w';
+  }
   function renderBoard() {
     const bd = board();
     const sel = st.sel >= 0 && bd.cells[st.sel] ? st.sel : -1;
     const c = sel >= 0 ? bd.cells[sel] : null;
     const kind = c && CHIPS[c.t].cat === 'judge' ? st.kind : 'w';
+    const dg = st.drag && st.drag.on ? st.drag : null;
     $('board-wrap').innerHTML = boardSVG(bd, app.fam, {
-      cell: app.cell(bd.size), sel, handles: !!c && c.t !== 'warp', handleKind: kind,
-      hover: st.tool ? st.hover : -1, ghost: st.tool && st.hover >= 0 && !bd.cells[st.hover] ? st.tool : null,
+      cell: app.cell(bd.size), sel, multi: st.multi.filter((i) => bd.cells[i]), handles: !!c && c.t !== 'warp' && st.multi.length === 1, handleKind: kind,
+      hover: st.tool && !dg ? st.hover : -1, ghost: st.tool && !dg && st.hover >= 0 && !bd.cells[st.hover] ? st.tool : null,
+      ghosts: dg && dg.ghosts ? dg.ghosts : null, ghostBad: dg && dg.bad, band: dg && dg.kind === 'band' ? dg.band : null,
     });
-    const svg = $('board-wrap').querySelector('svg');
-    const cellAt = (e) => {
-      const r = svg.getBoundingClientRect();
-      const cs = r.width / bd.size;
-      const x = Math.floor((e.clientX - r.left) / cs);
-      const y = Math.floor((e.clientY - r.top) / cs);
-      if (x < 0 || y < 0 || x >= bd.size || y >= bd.size) return -1;
-      return y * bd.size + x;
-    };
-    svg.onmousemove = (e) => {
-      if (!st.tool) return;
-      const i = cellAt(e);
-      if (i !== st.hover) { st.hover = i; renderBoard(); }
-    };
-    svg.onmouseleave = () => { if (st.hover >= 0) { st.hover = -1; renderBoard(); } };
-    svg.onclick = (e) => {
-      const h = e.target.closest('.handle');
-      if (h && st.sel >= 0) { setDir(Number(h.dataset.dir)); return; }
-      const i = cellAt(e);
-      if (i < 0) return;
-      clickCell(i);
-    };
-    svg.oncontextmenu = (e) => {
-      e.preventDefault();
-      const i = cellAt(e);
-      if (i >= 0) removeAt(i);
-    };
+  }
+  function svgEl() { return $('board-wrap').querySelector('svg'); }
+  function cellAt(e) {
+    const bd = board();
+    const svg = svgEl();
+    if (!svg) return -1;
+    const r = svg.getBoundingClientRect();
+    const cs = r.width / bd.size;
+    const x = Math.floor((e.clientX - r.left) / cs);
+    const y = Math.floor((e.clientY - r.top) / cs);
+    if (x < 0 || y < 0 || x >= bd.size || y >= bd.size) return -1;
+    return y * bd.size + x;
+  }
+  function svgXY(e) {
+    const svg = svgEl();
+    const r = svg.getBoundingClientRect();
+    const k = Number(svg.getAttribute('width')) / r.width;
+    return [(e.clientX - r.left) * k, (e.clientY - r.top) * k];
   }
 
-  function clickCell(i) {
+  // 置く（同じ判断・行動どうしの置き替えは矢印の向きを引き継ぐ）
+  function place(t, i) {
+    const bd = board();
+    const cur = bd.cells[i];
+    if (cur && cur.t === 'start' && t.t !== 'start') { app.toast('スタートの上には置けない'); return; }
+    pushUndo();
+    if (t.t === 'start') {
+      const s0 = startIndex(bd);
+      if (s0 >= 0 && s0 !== i) bd.cells[s0] = null;
+    }
+    const isJ = CHIPS[t.t].cat === 'judge';
+    const sameKind = cur && cur.t !== 'start' && (CHIPS[cur.t].cat === 'judge') === isJ;
+    let a, b;
+    if (sameKind) { a = cur.a; b = cur.b; } else {
+      // 初めの向き：空いている隣（右→下→左→上）。○ と × は別の向き
+      const n = bd.size, r = Math.floor(i / n), q = i % n;
+      const free = (d) => { const rr = r + [-1, 0, 1, 0][d], qq = q + [0, 1, 0, -1][d]; return rr >= 0 && rr < n && qq >= 0 && qq < n && !bd.cells[rr * n + qq]; };
+      a = [1, 2, 3, 0].find(free) ?? 1;
+      b = [2, 1, 3, 0].find((d) => d !== a && free(d)) ?? [2, 1, 3, 0].find((d) => d !== a);
+      if (!isJ) b = a;
+    }
+    if (isJ && a === b) b = [2, 1, 3, 0].find((d) => d !== a);
+    bd.cells[i] = { t: t.t, v: t.v, a, b };
+    st.tool = null;
+    st.hover = -1;
+    select([i]);
+    st.kind = 'y';
+    setBoard(bd);
+    sfx.place();
+    render();
+  }
+
+  // まとめて動かす。ワープの行き先も一緒に動かす
+  function shifted(i, dx, dy) {
+    const n = board().size;
+    const x = (i % n) + dx, y = Math.floor(i / n) + dy;
+    return x < 0 || y < 0 || x >= n || y >= n ? -1 : y * n + x;
+  }
+  function canMove(set, dx, dy) {
+    const bd = board();
+    const S = new Set(set);
+    return set.every((j) => { const k = shifted(j, dx, dy); return k >= 0 && (!bd.cells[k] || S.has(k)); });
+  }
+  function moveSet(set, dx, dy) {
+    if ((!dx && !dy) || !canMove(set, dx, dy)) return false;
+    const bd = board();
+    pushUndo();
+    const map = new Map(set.map((j) => [j, shifted(j, dx, dy)]));
+    const moved = set.map((j) => bd.cells[j]);
+    for (const j of set) bd.cells[j] = null;
+    set.forEach((j, k) => { bd.cells[map.get(j)] = moved[k]; });
+    bd.cells.forEach((c) => { if (c && c.t === 'warp' && map.has(c.v | 0)) c.v = map.get(c.v | 0); });
+    select(set.map((j) => map.get(j)));
+    setBoard(bd);
+    sfx.place();
+    return true;
+  }
+
+  function onBoardDown(e) {
+    if (e.button !== 0) return;
+    const h = e.target.closest('.handle');
+    if (h && st.sel >= 0) { setDir(Number(h.dataset.dir)); return; }
+    const i = cellAt(e);
+    if (i < 0) return;
     const bd = board();
     if (st.warpPick && st.sel >= 0) {
       pushUndo();
@@ -191,44 +246,93 @@ export function createDesk(app) {
       render();
       return;
     }
-    const cur = bd.cells[i];
-    if (st.tool) {
-      pushUndo();
-      const t = st.tool;
-      if (t.t === 'start') {
-        const s = startIndex(bd);
-        if (s >= 0 && s !== i) bd.cells[s] = null;
-      } else if (cur && cur.t === 'start') {
-        st.sel = i; st.kind = 'w'; render(); return;
+    if (st.tool) { place(st.tool, i); return; }
+    if (bd.cells[i]) {
+      if (e.shiftKey || e.ctrlKey || e.metaKey) {
+        select(st.multi.includes(i) ? st.multi.filter((j) => j !== i) : [...st.multi, i]);
+        sfx.click();
+        render();
+        return;
       }
-      const isJ = CHIPS[t.t].cat === 'judge';
-      const sameKind = cur && cur.t !== 'start' && (CHIPS[cur.t].cat === 'judge') === isJ;
-      let a, b;
-      if (sameKind) { a = cur.a; b = cur.b; } else {
-        // 初めの向き：空いている隣（右→下→左→上）。○ と × は別の向き
-        const n = bd.size, r = Math.floor(i / n), q = i % n;
-        const free = (d) => { const rr = r + [-1, 0, 1, 0][d], qq = q + [0, 1, 0, -1][d]; return rr >= 0 && rr < n && qq >= 0 && qq < n && !bd.cells[rr * n + qq]; };
-        const pref = [1, 2, 3, 0];
-        a = pref.find(free) ?? 1;
-        b = [2, 1, 3, 0].find((d) => d !== a && free(d)) ?? [2, 1, 3, 0].find((d) => d !== a);
-        if (!isJ) b = a;
+      if (!st.multi.includes(i)) { select([i]); render(); }
+      st.drag = { kind: 'move', from: i, set: [...st.multi], x0: e.clientX, y0: e.clientY, on: false };
+    } else {
+      st.drag = { kind: 'band', from: i, xy0: svgXY(e), x0: e.clientX, y0: e.clientY, on: false };
+    }
+  }
+
+  function onMove(e) {
+    const dg = st.drag;
+    if (!dg) {
+      if (st.tool && app.screen === 'desk') { const i = cellAt(e); if (i !== st.hover) { st.hover = i; renderBoard(); } }
+      return;
+    }
+    if (!dg.on && Math.hypot(e.clientX - dg.x0, e.clientY - dg.y0) < 6) return;
+    dg.on = true;
+    const bd = board();
+    const n = bd.size;
+    if (dg.kind === 'shelf') {
+      const i = cellAt(e);
+      dg.ghosts = i >= 0 ? [{ i, c: { ...dg.c, a: 1, b: 2 } }] : [];
+      dg.bad = i >= 0 && bd.cells[i] && bd.cells[i].t === 'start';
+    } else if (dg.kind === 'move') {
+      const i = cellAt(e);
+      if (i < 0) { dg.ghosts = []; dg.bad = true; } else {
+        dg.dx = (i % n) - (dg.from % n);
+        dg.dy = Math.floor(i / n) - Math.floor(dg.from / n);
+        dg.ghosts = dg.set.map((j) => ({ i: shifted(j, dg.dx, dg.dy), c: bd.cells[j] }));
+        dg.bad = !canMove(dg.set, dg.dx, dg.dy);
       }
-      if (isJ && a === b) b = [2, 1, 3, 0].find((d) => d !== a);
-      bd.cells[i] = { t: t.t, v: t.v, a, b };
-      st.sel = i;
-      st.kind = 'y';
-      setBoard(bd);
-      sfx.place();
+    } else if (dg.kind === 'band') {
+      const [x, y] = svgXY(e);
+      dg.band = [dg.xy0[0], dg.xy0[1], x, y];
+    }
+    renderBoard();
+  }
+
+  function onUp(e) {
+    const dg = st.drag;
+    if (!dg) return;
+    st.drag = null;
+    const bd = board();
+    if (dg.kind === 'shelf') {
+      if (!dg.on) { st.tool = st.tool && st.tool.t === dg.c.t ? null : dg.c; sfx.click(); renderShelf(); renderBoard(); return; }
+      const i = cellAt(e);
+      if (i >= 0) place(dg.c, i); else renderBoard();
+      return;
+    }
+    if (dg.kind === 'move') {
+      if (dg.on && !dg.bad) moveSet(dg.set, dg.dx || 0, dg.dy || 0);
       render();
       return;
     }
-    if (cur) {
-      st.sel = i;
-      st.kind = CHIPS[cur.t].cat === 'judge' ? 'y' : 'w';
-    } else {
-      st.sel = -1;
+    if (dg.kind === 'band') {
+      if (!dg.on) { select([]); render(); return; }
+      const cs = Number(svgEl().getAttribute('width')) / bd.size;
+      const [a, b, c, d] = dg.band;
+      const x0 = Math.min(a, c), x1 = Math.max(a, c), y0 = Math.min(b, d), y1 = Math.max(b, d);
+      const hit = [];
+      bd.cells.forEach((cc, i) => {
+        if (!cc) return;
+        const cx = (i % bd.size + 0.5) * cs, cy = (Math.floor(i / bd.size) + 0.5) * cs;
+        if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1) hit.push(i);
+      });
+      select(e.shiftKey || e.ctrlKey ? [...st.multi, ...hit] : hit);
+      render();
     }
-    render();
+  }
+
+  function bindBoard() {
+    const wrap = $('board-wrap');
+    wrap.onpointerdown = onBoardDown;
+    wrap.onpointerleave = () => { if (st.hover >= 0 && !st.drag) { st.hover = -1; renderBoard(); } };
+    wrap.oncontextmenu = (e) => {
+      e.preventDefault();
+      const i = cellAt(e);
+      if (i >= 0) removeAt(i);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
   }
 
   function setDir(d) {
@@ -243,13 +347,14 @@ export function createDesk(app) {
     render();
   }
 
-  function removeAt(i) {
+  function removeAt(i) { removeSet([i]); }
+  function removeSet(list) {
     const bd = board();
-    const c = bd.cells[i];
-    if (!c || c.t === 'start') return;
+    const del = list.filter((i) => bd.cells[i] && bd.cells[i].t !== 'start');
+    if (!del.length) return;
     pushUndo();
-    bd.cells[i] = null;
-    if (st.sel === i) st.sel = -1;
+    for (const i of del) bd.cells[i] = null;
+    select(st.multi.filter((i) => !del.includes(i)));
     setBoard(bd);
     sfx.remove();
     render();
@@ -261,8 +366,14 @@ export function createDesk(app) {
     const i = st.sel;
     const c = i >= 0 ? bd.cells[i] : null;
     const el = $('sel-panel');
+    if (st.multi.length > 1) {
+      el.innerHTML = `<h3>${st.multi.length} 個の紋を選んでいる</h3><p class="hint">選んだ紋のどれかをドラッグすると、まとめて動く。矢印キーで1マスずつ動かせる。Delete で外す。</p><div class="row"><button class="btn" id="sel-del">まとめて外す</button><button class="btn" id="sel-none">選ぶのをやめる</button></div>`;
+      $('sel-del').onclick = () => removeSet(st.multi);
+      $('sel-none').onclick = () => { select([]); render(); };
+      return;
+    }
     if (!c) {
-      el.innerHTML = `<h3>紋</h3><p class="hint">置いた紋を押すと、ここで値と矢印の向きを変えられる。<br>判断の紋は、向きの印を押すと ○（緑）→ ×（赤）の順に決まる。<br>Delete で外す、Ctrl+Z で戻す、Esc で選ぶのをやめる。</p>`;
+      el.innerHTML = `<h3>紋</h3><p class="hint">棚の紋を押してからマスを押すか、棚からマスへドラッグして置く。置いた紋をドラッグすると動く。<br>空きマスからドラッグして囲むか、Shift を押しながら押すと、いくつも選んでまとめて動かせる。<br>判断の紋は、向きの印を押すと ○（緑）→ ×（赤）の順に決まる。<br>Delete で外す、Ctrl+Z で戻す、Esc で選ぶのをやめる。</p>`;
       return;
     }
     const d = CHIPS[c.t];
@@ -364,7 +475,7 @@ export function createDesk(app) {
       b.onclick = () => {
         try {
           const d = decodeProgram(saved[Number(b.dataset.load)].str);
-          pushUndo(); setBoard(d.board); st.sel = -1; $('prog-name').value = d.board.name; render();
+          pushUndo(); setBoard(d.board); select([]); $('prog-name').value = d.board.name; render();
         } catch (e) { app.toast(e.message); }
       };
     });
@@ -396,7 +507,7 @@ export function createDesk(app) {
         try {
           const d = decodeProgram($('paste-in').value);
           app.fam = d.famId;
-          pushUndo(); setBoard(d.board); st.sel = -1;
+          pushUndo(); setBoard(d.board); select([]);
           app.closeModal();
           app.toast(`${FAMILIARS[d.famId].name}の「${d.board.name || '術式'}」を開いた（魔力 ${manaOf(d.famId, d.board.size)}）`);
           render();
@@ -404,12 +515,24 @@ export function createDesk(app) {
       };
     };
     $('btn-sample').onclick = () => {
-      const list = botsOf(app.fam);
-      app.modal('お手本（AI が組んだ術式）', `<p>開くと、今の盤と入れ替わる（Ctrl+Z で戻せる）。</p>${list.map((b) => `<div class="row"><button class="btn" data-bot="${b.id}">開く</button><b>${b.name}</b><span class="tag">${b.type}</span><span class="hint">${b.board.size}×${b.board.size}</span></div>`).join('')}`);
+      // 今使えないお手本（まだ開いていない盤・紋、魔力の上限を超える）は、理由を出して開けない
+      const p = app.prog();
+      const now = app.chipsNow();
+      const why = (b) => {
+        const out = [];
+        if (!p.sizes.includes(b.board.size)) out.push(`${b.board.size}×${b.board.size} はまだ使えない`);
+        const locked = [...new Set(b.board.cells.filter(Boolean).map((c) => c.t))].filter((t) => !now.has(t));
+        if (locked.length) out.push(`まだ開いていない紋：${locked.map((t) => CHIPS[t].name).join('・')}`);
+        const m = manaOf(b.fam, b.board.size);
+        if (m > app.limit()) out.push(`魔力 ${m} が上限 ${app.limit()} を超える`);
+        return out;
+      };
+      const list = botsOf(app.fam).map((b) => ({ b, no: why(b) })).sort((x, y) => x.no.length - y.no.length);
+      app.modal('お手本（AI が組んだ術式）', `<p>開くと、今の盤と入れ替わる（Ctrl+Z で戻せる）。</p>${list.map(({ b, no }) => `<div class="row sample${no.length ? ' off' : ''}"><button class="btn" data-bot="${b.id}" ${no.length ? 'disabled' : ''}>開く</button><b>${b.name}</b><span class="tag">${b.type}</span><span class="hint">${b.board.size}×${b.board.size}・魔力 ${manaOf(b.fam, b.board.size)}</span>${no.length ? `<span class="why">${no.join('。')}</span>` : ''}</div>`).join('')}`);
       document.querySelectorAll('[data-bot]').forEach((b) => {
         b.onclick = () => {
           const bot = BOTS.find((x) => x.id === b.dataset.bot);
-          pushUndo(); setBoard(cloneBoard(bot.board)); st.sel = -1; app.closeModal(); render();
+          pushUndo(); setBoard(cloneBoard(bot.board)); select([]); app.closeModal(); render();
         };
       });
     };
@@ -417,7 +540,7 @@ export function createDesk(app) {
       pushUndo();
       const nb = emptyBoard(board().size);
       nb.name = board().name;
-      setBoard(nb); st.sel = -1; render();
+      setBoard(nb); select([]); render();
     };
   }
 
@@ -443,11 +566,13 @@ export function createDesk(app) {
   }
 
   D.key = (e) => {
-    if (e.key === 'Escape') { if (st.tool || st.sel >= 0 || st.warpPick) { st.tool = null; st.sel = -1; st.warpPick = false; render(); return true; } }
-    if ((e.key === 'Delete' || e.key === 'Backspace') && st.sel >= 0) { removeAt(st.sel); return true; }
+    if (e.key === 'Escape') { if (st.tool || st.multi.length || st.warpPick) { st.tool = null; select([]); st.warpPick = false; render(); return true; } }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && st.multi.length) { removeSet(st.multi); return true; }
+    const arrow = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+    if (arrow && st.multi.length) { if (moveSet(st.multi, arrow[0], arrow[1])) render(); return true; }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       const u = st.undo.pop();
-      if (u) { app.fam = u.fam; app.boards[u.fam] = u.bd; app.save(); st.sel = -1; render(); }
+      if (u) { app.fam = u.fam; app.boards[u.fam] = u.bd; app.save(); select([]); render(); }
       return true;
     }
     return false;
@@ -463,8 +588,10 @@ export function createDesk(app) {
   }
 
   D.render = render;
+  D.select = select;
   D.pushUndo = pushUndo;
   bindOnce();
+  bindBoard();
   return D;
 }
 

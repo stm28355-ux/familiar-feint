@@ -6,6 +6,7 @@ import { createDesk } from './desk.js';
 import { createArena } from './arena.js';
 import { createStory } from './story-ui.js';
 import { createExtra } from './extra.js';
+import { createDeskBg } from './deskbg.js';
 import { progressOf, MATCHES, MATCH, PEOPLE, matchOf } from '../core/story.js';
 import { GLOSSARY } from './text.js';
 import { drawStage, drawFamiliar, poseOf, PLACE_OF } from './art.js';
@@ -77,7 +78,7 @@ app.show = (name) => {
   app.screen = name;
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === name));
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.screen === name));
-  if (name === 'desk') desk.render();
+  if (name === 'desk') { desk.render(); deskBg.start(); }
   if (name === 'map') story.render();
   if (name === 'versus') extra.renderVs();
   if (name === 'book') extra.renderBook();
@@ -93,7 +94,15 @@ app.show = (name) => {
 };
 
 // 盤のマスの大きさ：64px（D3）。9×9 は画面の高さに収まるよう縮める
-app.cell = (size) => Math.min(app.settings.d3, Math.floor((window.innerHeight - 190) / size));
+// 盤のマスの大きさ：設定の大きさまで。机の真ん中の、盤より下に残っている高さと幅に収める
+app.cell = (size) => {
+  const ce = document.getElementById('center'), bw = document.getElementById('board-wrap');
+  if (ce && bw && ce.clientHeight) {
+    const h = ce.clientHeight - bw.offsetTop - 28, w = ce.clientWidth - 28;
+    return Math.max(26, Math.min(app.settings.d3, Math.floor(Math.min(h, w) / size)));
+  }
+  return Math.min(app.settings.d3, Math.floor((window.innerHeight - 190) / size));
+};
 
 // 物語の進み具合
 app.prog = () => progressOf(app.story);
@@ -190,6 +199,8 @@ load();
 setVolume(app.settings.vol, app.settings.mute);
 $('ver').textContent = `${VERSION} 試作`;
 const desk = createDesk(app);
+const deskBg = createDeskBg(app);
+window.addEventListener('resize', () => { if (app.screen === 'desk') desk.render(); });
 const arena = createArena(app);
 const story = createStory(app);
 const extra = createExtra(app);
@@ -218,7 +229,7 @@ function title() {
 // 確かめ用の入口：?scene=arena&me=fox-rush&opp=cat-rush&ticks=300&sel=3&modal=glossary
 const q = new URLSearchParams(location.search);
 if (q.get('fam') && FAMILIARS[q.get('fam')]) { app.fam = q.get('fam'); desk.render(); }
-if (q.get('sel')) { desk.st.sel = Number(q.get('sel')); desk.render(); }
+if (q.get('sel')) { desk.select(q.get('sel').split(',').map(Number)); desk.render(); }
 if (q.get('scene') === 'arena') {
   const me = botById(q.get('me') || '');
   const a = me ? { fam: me.fam, board: cloneBoard(me.board), name: me.name } : { fam: app.fam, board: cloneBoard(app.boards[app.fam]), name: 'あなたの術式', you: true };

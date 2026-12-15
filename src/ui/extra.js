@@ -32,11 +32,14 @@ export function createExtra(app) {
     const B = X.check(X.vs.b);
     const ok = A.ok && B.ok;
     const rule = ok && (A.mana > C.MANA_LIMIT || B.mana > C.MANA_LIMIT) ? 'unlimited' : 'normal';
+    X.vsFams = [A.ok ? A.d.famId : null, B.ok ? B.d.famId : null];
     $('versus').innerHTML = `<div class="vs-head"><b>対戦</b><span class="hint">文字列を2つ貼ると、同じ決まりで戦う。同じ2つの文字列は、何度見ても同じ試合になる。</span></div>
+      <canvas id="vs-cv" class="scr-banner" width="960" height="170"></canvas>
       <div class="vs-grid">${side('a', 'あなた（左）')}${side('b', '相手（右）')}</div>
       <div class="row" style="justify-content:center"><span class="rule ${rule}">${ok ? (rule === 'normal' ? '通常（魔力の上限 100）' : 'アンリミテッド（上限を超えた術式がある。気力は両方 +4）') : '2つとも正しい文字列を入れる'}</span>
       <button class="btn primary" id="vs-go" ${ok ? '' : 'disabled title="左右の両方に、正しい術式の文字列を入れると押せる"'}>▷ 戦う</button></div>`;
     paintFaces($('versus'));
+    X.animStart();
     ['a', 'b'].forEach((k) => { $(`vs-${k}`).oninput = (e) => { X.vs[k] = e.target.value.trim(); X.renderVs(); $(`vs-${k}`).focus(); }; });
     $('vs-mine').onclick = () => { X.vs.a = encodeProgram(app.fam, app.boards[app.fam]); X.renderVs(); };
     $('vs-swap').onclick = () => { [X.vs.a, X.vs.b] = [X.vs.b, X.vs.a]; X.renderVs(); };
@@ -103,9 +106,58 @@ export function createExtra(app) {
     const stars = Object.values(app.story.stars).reduce((s, v) => s + v, 0);
     const tile = (n, lab) => `<div class="rec-tile"><b>${n}</b><span>${lab}</span></div>`;
     $('records').innerHTML = `<div class="vs-head"><b>記録</b></div>
+      <canvas id="rec-cv" class="scr-banner" width="960" height="150"></canvas>
       <div class="rec-grid">${tile(r.storyWins, '物語で勝った回数')}${tile(r.vsWins, '対戦で勝った回数')}${tile(r.maxCombo, '最大のつなぎ')}${tile(r.fastest ? `${r.fastest}秒` : '―', '一番速く倒した')}${tile(`${stars} / ${MATCHES.length * 3}`, '集めた★')}</div>
       <h3 class="map-row-h">使い魔ごとの勝ち</h3><div class="rec-fam">${FAMILIAR_ORDER.filter((id) => app.prog().owned.includes(id)).map((id) => `<div class="row"><canvas width="40" height="40" data-famicon="${id}"></canvas><b>${FAMILIARS[id].name}</b><span>${r.famWins[id] || 0} 勝</span></div>`).join('')}</div>`;
     paintFaces($('records'));
+    X.animStart();
+  };
+
+  // ── 対戦と記録の上の絵（開いている間だけ動かす） ──
+  let raf = 0, tick = 0;
+  X.animStart = () => { if (!raf) raf = requestAnimationFrame(X.anim); };
+  X.anim = () => {
+    raf = 0;
+    if (app.screen !== 'versus' && app.screen !== 'records') return;
+    tick++;
+    if (tick % 2 === 0) {
+      const t = tick / 2;
+      const vs = document.getElementById('vs-cv');
+      if (vs && app.screen === 'versus') {
+        const c = vs.getContext('2d');
+        c.imageSmoothingEnabled = false;
+        drawStage(c, vs.width, vs.height, 150, t, 'arena');
+        const [fa, fb] = X.vsFams || [];
+        const big = (id) => (id === 'golem' || id === 'knight' || id === 'tree' ? 1.5 : 1.75);
+        if (fa) drawFamiliar(c, fa, poseOf({ mode: 'idle' }, t, fa), 300, 150, big(fa), 1);
+        if (fb) drawFamiliar(c, fb, poseOf({ mode: 'idle' }, t, fb), 660, 150, big(fb), -1);
+        else {
+          c.fillStyle = 'rgba(12,10,22,0.75)';
+          c.beginPath(); c.ellipse(660, 110, 40, 46, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#8a84a6'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('?', 660, 126);
+        }
+        const pulse = 1 + Math.sin(t / 12) * 0.06;
+        c.save(); c.translate(480, 92); c.scale(pulse, pulse);
+        c.font = '900 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 8; c.strokeStyle = '#1a0e20'; c.strokeText('VS', 0, 0);
+        c.fillStyle = '#ffd25a'; c.fillText('VS', 0, 0);
+        c.restore();
+      }
+      const rc = document.getElementById('rec-cv');
+      if (rc && app.screen === 'records') {
+        const c = rc.getContext('2d');
+        c.imageSmoothingEnabled = false;
+        drawStage(c, rc.width, rc.height, 132, t, 'throne');
+        const owned = FAMILIAR_ORDER.filter((id) => app.prog().owned.includes(id));
+        const n = owned.length;
+        owned.forEach((id, i) => {
+          const x = n === 1 ? 480 : 90 + (i * 780) / Math.max(1, n - 1);
+          const hop = (t + i * 23) % 180 < 12 ? Math.sin(((t + i * 23) % 180) / 12 * Math.PI) * 8 : 0;
+          drawFamiliar(c, id, poseOf({ mode: 'idle' }, t + i * 7, id), x, 132 - hop, id === 'golem' || id === 'knight' || id === 'tree' ? 1.0 : 1.15, i % 2 ? -1 : 1);
+        });
+      }
+    }
+    raf = requestAnimationFrame(X.anim);
   };
 
   return X;

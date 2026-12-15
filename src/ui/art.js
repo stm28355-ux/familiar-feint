@@ -326,7 +326,8 @@ export function poseOf(f, t, famId) {
   if (m === 'crush') { P.lean = -4; P.crouch = 5; P.bob = Math.sin(t) * 1.5; }
   if (m === 'down') {
     const up = ['golem', 'sylph', 'knight', 'mirror', 'tree', 'dragon', 'thunder'].includes(famId);
-    P.rot = up ? -Math.PI / 2 : 0.35; P.lean = 0; P.crouch = up ? 0 : 6; P.lg = [4, -4];
+    // 四つ足（狐・猫・猪）はあおむけに倒れる（足が上）。少しの傾きだけだと跳びかかって見えた
+    P.rot = up ? -Math.PI / 2 : Math.PI * 0.94; P.lift = up ? 0 : 28; P.lean = 0; P.crouch = 0; P.lg = [4, -4];
   }
   if (m === 'jump' || m === 'hover') { P.lg = [3, -3]; P.tail = -0.4; }
   if (m === 'act' && f.act) {
@@ -363,7 +364,7 @@ function drawPixel(ctx, famId, P, x, y, scale, face) {
   c.clearRect(0, 0, SPR, SPR);
   c.save();
   c.translate(56, 104);
-  if (P.rot) { c.translate(0, -2); c.rotate(P.rot); c.translate(14, 0); }
+  if (P.rot) { c.translate(0, -2 - (P.lift || 0)); c.rotate(P.rot); c.translate(14, 0); }
   const pal = famPal(famId);
   const paint = (k) => {
     c.fillStyle = P.flash ? '#ffffff' : k === 'eye-fire' ? pal.fire : pal[k] || pal.base;

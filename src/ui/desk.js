@@ -502,7 +502,9 @@ export function createDesk(app) {
     $('prog-name').oninput = (e) => { board().name = e.target.value.slice(0, 12); app.save(); };
     $('btn-save').onclick = () => {
       const bd = board();
-      const name = (bd.name || `${FAMILIARS[app.fam].name}の術式`).slice(0, 12);
+      // 名前の欄の今の文字を使う（貼り付けや入力の途中でも取りこぼさない）
+      const typed = $('prog-name').value.trim();
+      const name = (typed || bd.name || `${FAMILIARS[app.fam].name}の術式`).slice(0, 12);
       bd.name = name;
       (app.saved[app.fam] ||= []).unshift({ name, str: encodeProgram(app.fam, bd) });
       app.save(); app.toast(`「${name}」を保存した`); renderSide();
@@ -511,7 +513,7 @@ export function createDesk(app) {
       const s = encodeProgram(app.fam, board());
       navigator.clipboard?.writeText(s).catch(() => {});
       app.modal('術式の文字列', `<p>この文字列を相手に渡すと、同じ術式で戦える（${s.length}文字）。</p><textarea class="str" readonly>${s}</textarea>`);
-      document.querySelector('textarea.str')?.select();
+      $('modal-body').querySelector('textarea.str')?.select(); // 窓の中の欄を選ぶ（対戦の画面にも同じ形の欄がある）
     };
     $('btn-paste').onclick = () => {
       app.modal('術式の文字列を貼る', `<p>貼ると、その使い魔の術式として開く。</p><textarea class="str" id="paste-in" placeholder="FF1-…"></textarea><div class="row"><button class="btn primary" id="paste-go">開く</button></div>`);

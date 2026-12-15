@@ -26,7 +26,7 @@ export function createExtra(app) {
       const info = X.check(X.vs[k]);
       return `<div class="panel pad vs-side"><b>${title}</b>
         <textarea class="str" id="vs-${k}" placeholder="FF1-…">${esc(X.vs[k])}</textarea>
-        ${k === 'a' ? '<div class="row"><button class="btn" id="vs-mine">今の机の術式を入れる</button></div>' : '<div class="row"><button class="btn" id="vs-bot">AI の見本を入れる</button><button class="btn" id="vs-swap">左右を入れ替える</button></div>'}
+        ${k === 'a' ? '<div class="row"><button class="btn" id="vs-mine">今の机の術式を入れる</button><button class="btn" data-saved="a">保存した術式を入れる</button></div>' : '<div class="row"><button class="btn" data-saved="b">保存した術式を入れる</button><button class="btn" id="vs-bot">AI の見本を入れる</button><button class="btn" id="vs-swap">左右を入れ替える</button></div>'}
         <div class="vs-info">${info.html}</div></div>`;
     };
     const A = X.check(X.vs.a);
@@ -49,6 +49,21 @@ export function createExtra(app) {
       paintFaces($('modal-body'));
       document.querySelectorAll('.vs-bots [data-bot]').forEach((el) => { el.onclick = () => { const b = BOTS.find((x) => x.id === el.dataset.bot); X.vs.b = encodeProgram(b.fam, { ...b.board, name: b.name }); app.closeModal(); X.renderVs(); }; });
     };
+    // 机で保存した術式（どの使い魔の物でも）を、左か右の欄に入れる
+    document.querySelectorAll('#versus [data-saved]').forEach((btn) => {
+      btn.onclick = () => {
+        const k = btn.dataset.saved;
+        const list = FAMILIAR_ORDER.flatMap((fam) => (app.saved[fam] || []).map((sv, i) => ({ fam, i, sv })));
+        const esc2 = (t) => String(t).replace(/[<>&"'`]/g, '');
+        app.modal(`保存した術式を${k === 'a' ? 'あなた（左）' : '相手（右）'}に入れる`, list.length
+          ? `<div class="vs-bots">${list.map(({ fam, i, sv }) => `<button class="btn" data-fam="${fam}" data-i="${i}"><canvas width="28" height="28" data-famicon="${fam}"></canvas>${FAMILIARS[fam].name}「${esc2(sv.name)}」</button>`).join('')}</div>`
+          : '<p class="hint">まだない。術式の机の右下で名前を付けて「保存」すると、ここに出る。</p>');
+        paintFaces($('modal-body'));
+        document.querySelectorAll('.vs-bots [data-fam]').forEach((el) => {
+          el.onclick = () => { X.vs[k] = app.saved[el.dataset.fam][Number(el.dataset.i)].str; app.closeModal(); X.renderVs(); };
+        });
+      };
+    });
     $('vs-swap').onclick = () => { [X.vs.a, X.vs.b] = [X.vs.b, X.vs.a]; X.renderVs(); };
     if (ok) $('vs-go').onclick = () => {
       const spec = (I) => ({ fam: I.d.famId, board: cloneBoard(I.d.board), name: I.d.board.name || '術式', bonus: bonusOrbs(I.d.famId, I.d.board.size, rule) });

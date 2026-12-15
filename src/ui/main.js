@@ -15,7 +15,6 @@ import { setVolume, sfx } from './audio.js';
 const $ = (id) => document.getElementById(id);
 const KEY = 'familiar-feint-v1';
 
-// 試作の設定（D1〜D4 は②で決めたら消す）
 // ②で決めた値（12/15）：D1 45刻み・D2 10体分・D3 64px・D4 光と音と一瞬止まる・絵は A
 const FIXED = { d1: 45, d2: 10, d3: 64, d4: 1 };
 const DEF = { ...FIXED, vol: 0.6, mute: false };
@@ -202,7 +201,7 @@ document.addEventListener('keydown', (e) => {
 
 load();
 setVolume(app.settings.vol, app.settings.mute);
-$('ver').textContent = `${VERSION} 試作`;
+$('ver').textContent = VERSION;
 const desk = createDesk(app);
 const deskBg = createDeskBg(app);
 window.addEventListener('resize', () => { if (app.screen === 'desk') desk.render(); });

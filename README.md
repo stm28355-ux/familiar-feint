@@ -37,4 +37,4 @@
   - `node tools/audit.mjs` 遊ぶ人に見せる術式の総点検（読まれない紋・広すぎる盤・まだ使えない大きさや紋・魔力の超え）。`npm test` でも見張る
   - `node tools/answers.mjs` 物語のお手本を作り直す（倒して勝つ物が先）、`node tools/strong.mjs` 本気の再戦の相手を作り直す（どちらも、届かない紋と何も決めていない判断を除いて最小の盤に縮める）
 - 確かめ用のクエリ：`?scene=arena&me=<術式>&opp=<術式>&ticks=N`、`?stars=all|<試合>`、`?match=<試合>`、`?screen=map|desk|versus|book|records`、`?place=<場>`
-- 企画 `docs/plan.md`、決めたこと `docs/decisions.md`、状況 `docs/status.md`
+- 企画 `docs/plan.md`、決めたこと `docs/decisions.md`、状況 `docs/status.md`、ふり返り `docs/retrospective.md`（次のゲームで使う手順 61〜67）

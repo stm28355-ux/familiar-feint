@@ -246,3 +246,13 @@ canvas.face { border-radius: 8px; image-rendering: pixelated; flex: none; }
 
 .mana-why { color: var(--dim); font-size: 11px; margin-left: 4px; }
 .talk p { min-height: 5.2em; }
+
+.book-see { display: flex; gap: 14px; align-items: center; padding: 10px; margin-bottom: 10px; }
+.book-see canvas { width: 720px; height: 190px; border-radius: 10px; image-rendering: pixelated; flex: none; }
+.book-see p { margin: 4px 0; }
+.sp-see { font: inherit; font-weight: 700; color: var(--text); background: #2a2540; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; min-height: 32px; cursor: pointer; margin: 2px 4px 2px 0; }
+.sp-see:hover { border-color: var(--fc); }
+.sp-see.on { background: var(--fc); color: #120c18; }
+.book-card ul { list-style: none; padding-left: 0; }
+.book-card li { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
+.book-card li .sp-see { flex: none; margin: 0; }

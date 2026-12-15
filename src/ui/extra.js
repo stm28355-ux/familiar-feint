@@ -5,14 +5,16 @@ import { MATCHES, MATCH, UNLOCKS, PEOPLE } from '../core/story.js';
 import { chipIcon } from './chips.js';
 import { DESC } from './desk.js';
 import { paintFaces } from './story-ui.js';
-import { drawFamiliar, poseOf } from './art.js';
+import { drawFamiliar, poseOf, drawStage, drawProj, drawMoveFx } from './art.js';
+import { createFight, stepFight, actPhase } from '../core/fight.js';
+import { parseGrid } from '../core/program.js';
 import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s || '').replace(/[<>&"'`]/g, '');
 
 export function createExtra(app) {
-  const X = { book: 'fam', vs: { a: '', b: '' } };
+  const X = { book: 'fam', vs: { a: '', b: '' }, see: null };
 
   // ── 対戦：2つの文字列を貼って戦う ──
   X.renderVs = () => {
@@ -64,14 +66,18 @@ export function createExtra(app) {
     const tabs = `<div class="seg"><button data-book="fam" class="${X.book === 'fam' ? 'on' : ''}">使い魔</button><button data-book="chip" class="${X.book === 'chip' ? 'on' : ''}">紋</button></div>`;
     let body = '';
     if (X.book === 'fam') {
-      body = `<div class="book-grid">${FAMILIAR_ORDER.map((id) => {
+      if (!X.see || !p.owned.includes(X.see.fam)) X.see = { fam: p.owned.includes(app.fam) ? app.fam : 'fox', k: 0 };
+      const sf = FAMILIARS[X.see.fam];
+      const sm = sf.sp[X.see.k];
+      const L = sm.untilLand || sm.a >= 999 ? `出だし ${sm.s ?? 0}・着地まで・戻り ${sm.r ?? 0}` : `出だし ${sm.s ?? 0}・本体 ${sm.a}・戻り ${sm.r ?? 0}`;
+      body = `<div class="book-see panel"><canvas id="see-cv" width="720" height="190"></canvas><div><b>${sf.name}の ${X.see.k + 1} ${sm.name}</b><p>${sm.short}</p><p class="hint">長さ（刻み）：${L}。1秒＝60刻み。気力 ${sm.cost}玉</p><p class="hint">下の ▷ を押すと、その技を見られる。</p></div></div><div class="book-grid">${FAMILIAR_ORDER.map((id) => {
         const f = FAMILIARS[id];
         const have = p.owned.includes(id);
         const from = MATCHES.find((m) => m.gives === id);
         return `<div class="book-card${have ? '' : ' off'}" style="--fc:${f.color}"><canvas width="96" height="96" data-famicon="${id}" ${have ? '' : 'data-shadow="1"'}></canvas>
           <div><b>${f.name}</b><small>${f.style}</small>
           <div class="hint" style="margin:2px 0">魔力 ${f.mana}・体力 ${f.hp}・気力 ${f.orbs}玉</div>
-          <ul>${f.sp.map((m, k) => `<li><b>${k + 1} ${m.name}</b> ${m.short}</li>`).join('')}</ul>
+          <ul>${f.sp.map((m, k) => `<li>${have ? `<button class="sp-see${X.see && X.see.fam === id && X.see.k === k ? ' on' : ''}" data-see="${id}:${k}">▷ ${k + 1} ${m.name}</button>` : `<b>${k + 1} ${m.name}</b>`} ${m.short}</li>`).join('')}</ul>
           ${have ? '' : `<span class="tag gift">もらえる：${from ? from.title : '最初から'}</span>`}</div></div>`;
       }).join('')}</div>`;
     } else {
@@ -85,6 +91,8 @@ export function createExtra(app) {
     }
     $('book').innerHTML = `<div class="vs-head"><b>図鑑</b>${tabs}</div>${body}`;
     $('book').querySelectorAll('[data-book]').forEach((b) => { b.onclick = () => { X.book = b.dataset.book; sfx.click(); X.renderBook(); }; });
+    $('book').querySelectorAll('[data-see]').forEach((b) => { b.onclick = () => { const [fam, k] = b.dataset.see.split(':'); X.see = { fam, k: Number(k) }; sfx.click(); X.renderBook(); }; });
+    if (X.book === 'fam') startSee(app, X.see);
     paintFaces($('book'));
     shadowize($('book'));
   };
@@ -113,4 +121,50 @@ function shadowize(root) {
     c.fillRect(0, 0, cv.width, cv.height);
     c.restore();
   });
+}
+
+// ── 図鑑の動く見本：選んだ技を、立っているだけの人形に向けてくり返す ──
+let SEE = null;
+function startSee(app, see) {
+  const cv = document.getElementById('see-cv');
+  if (!cv) return;
+  const fresh = !SEE;
+  SEE = { cv, see, st: null, idle: 0, frame: SEE ? SEE.frame : 0 };
+  reset();
+  if (fresh) requestAnimationFrame(tick);
+  function reset() {
+    const m = FAMILIARS[see.fam].sp[see.k];
+    // 返す技は相手に打たせる。浮くは跳んでから。鏡返しは狐火を返す
+    let rows = [`S>  x:${see.k + 1}>  z:40>`];
+    let opp = { fam: 'doll', board: parseGrid(['S>  z:60>']), hp: 9999 };
+    let reach = m.proj ? 2600 : m.hits ? Math.max(200, Math.min(...m.hits.map((h) => h.box[1])) - 450) : 900;
+    if (m.kind === 'hover') rows = ['S>  j>  x:1>  z:40>'];
+    if (m.kind === 'counter') { opp = { ...opp, board: parseGrid(['S>  s>  z:60>']) }; reach = 300; }
+    if (m.id === 'kagamigaeshi') { rows = ['S>  z:20>  x:1>  z:40>']; opp = { fam: 'fox', board: parseGrid(['S>  x:1>  z:60>']), hp: 9999 }; reach = 1500; }
+    const st = createFight({ fam: see.fam, board: parseGrid(rows), bonus: 20 }, opp, { stageBodies: 8 });
+    st.fighters[0].x = 1600;
+    st.fighters[1].x = Math.min(st.W - 400, 1600 + 2 * C.HALF_W + reach);
+    SEE.st = st; SEE.idle = 0;
+  }
+  function tick() {
+    if (!SEE || !document.body.contains(SEE.cv) || app.screen !== 'book') { SEE = null; return; }
+    const { cv, st } = SEE;
+    const c = cv.getContext('2d');
+    c.imageSmoothingEnabled = false;
+    if (!st.over) stepFight(st);
+    st.fighters[1].hp = st.fighters[1].maxHp;
+    const me = st.fighters[0];
+    if (st.t > 25 && me.mode === 'idle' && !st.projs.length) SEE.idle++; else SEE.idle = 0;
+    if (SEE.idle > 30 || st.t > 420 || st.over) reset();
+    const W = cv.width; const H = cv.height; const k = W / SEE.st.W; const g = H - 30;
+    drawStage(c, W, H, g, SEE.frame, 'dojo');
+    for (const f of SEE.st.fighters) {
+      const P = poseOf(f, SEE.frame + f.side * 17, f.fam.id);
+      drawFamiliar(c, f.fam.id, P, f.x * k, g - f.y * k, Math.max(1, Math.round((1000 * k) / 56)), f.face);
+      drawMoveFx(c, f, f.x * k, g - f.y * k, k, actPhase(f), f.act ? f.act.t : 0, SEE.frame);
+    }
+    for (const p of SEE.st.projs) drawProj(c, p, p.x * k, g - (p.y + (p.def.box[2] + p.def.box[3]) / 2) * k, Math.max(0.8, k * 7.5), SEE.frame);
+    SEE.frame++;
+    requestAnimationFrame(tick);
+  }
 }

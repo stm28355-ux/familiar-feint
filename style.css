@@ -69,7 +69,7 @@ svg { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round
 .fam-btn.on { border-color: var(--fc, var(--gold2)); background: #2d2744; box-shadow: 0 0 0 2px color-mix(in srgb, var(--fc) 40%, transparent); }
 .fam-btn b { font-size: 13px; }
 .fam-btn small { display: block; color: var(--dim); font-size: 11px; }
-.mana { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; width: min(760px, 100%); padding: 4px 12px; border-radius: 10px; background: rgba(14,10,20,0.72); }
+.mana { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 4px 10px; width: min(760px, 100%); padding: 4px 12px; border-radius: 10px; background: rgba(14,10,20,0.72); }
 .mana-bar { flex: 1 1 140px; max-width: 220px; display: flex; height: 18px; border-radius: 9px; overflow: hidden; background: #0e0d16; border: 1px solid var(--line); }
 .mana-bar i { display: block; height: 100%; }
 .mana-txt { font-size: 13px; white-space: nowrap; }
@@ -77,7 +77,7 @@ svg { stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round
 .orb { display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 15%, #7fd1ff 35%, #2b6fd1 100%); vertical-align: -1px; margin-right: 1px; }
 .orb.plus { background: radial-gradient(circle at 35% 35%, #fff 0 15%, #8dffb0 35%, #1f9a55 100%); }
 .board-wrap { position: relative; padding: 10px; border-radius: 14px; background: radial-gradient(circle at 50% 50%, rgba(43,37,71,0.92), rgba(26,23,41,0.94) 70%); border: 1px solid #5a4a6a; box-shadow: 0 0 0 1px #0c0a16, 0 12px 30px rgba(0,0,0,0.55); }
-.board-svg { display: block; cursor: pointer; }
+.board-svg { display: block; cursor: pointer; overflow: visible; }
 .board-svg .cell-bg { fill: #24203a; stroke: #3a3458; stroke-width: 1; }
 .board-svg .handle { cursor: pointer; }
 
@@ -260,9 +260,10 @@ canvas.face { border-radius: 8px; image-rendering: pixelated; flex: none; }
 .vs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
 .vs-side textarea { width: 100%; height: 90px; margin: 8px 0; }
 .vs-side canvas, .rec-fam canvas { border-radius: 8px; background: #2a2540; }
-.rule { padding: 6px 12px; border-radius: 10px; background: #2d2744; }
-.rule.unlimited { background: #4a2a50; color: #ffd0f8; }
-.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.rule { padding: 4px 10px; border-left: 3px solid var(--gold); background: transparent; font-size: 13px; }
+.rule.unlimited { border-left-color: #e070d0; color: #ffd0f8; }
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); gap: 10px; }
+.book-card p, .book-card span, .book-card small, .book-card div { text-wrap: pretty; }
 .book-card { display: flex; gap: 10px; padding: 10px; border: 1px solid var(--line); border-left: 4px solid var(--fc); border-radius: 12px; background: var(--panel); }
 .book-card canvas { width: 96px; height: 96px; border-radius: 10px; background: #2a2540; flex: none; }
 .book-card b { font-size: 15px; } .book-card small { margin-left: 6px; color: var(--dim); }
@@ -286,7 +287,7 @@ canvas.face { border-radius: 8px; image-rendering: pixelated; flex: none; }
 .result .star-list li { font-size: 15px; }
 .result .star-list li.ok { color: var(--gold2); text-shadow: 0 0 8px rgba(255,210,90,0.5); }
 
-.mana-why { color: var(--dim); font-size: 11px; margin-left: 4px; }
+.mana-why { color: var(--dim); font-size: 11px; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 会話は窓の大きさを変えない（次へ・わかったの場所が動かない） */
 .talk p { height: 5.1em; overflow: hidden; }
 .talk p.bubble { position: relative; background: #15131f; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; box-sizing: content-box; margin: 4px 0 12px; }
@@ -314,3 +315,18 @@ canvas.face { border-radius: 8px; image-rendering: pixelated; flex: none; }
 .scr-banner { display: block; width: 100%; max-width: 1100px; height: auto; aspect-ratio: 960 / var(--bh, 170); margin: 0 auto 12px; border-radius: 12px; image-rendering: pixelated; border: 3px solid #5a4a2a; box-shadow: 0 0 0 1px #0c0a16, 0 8px 24px rgba(0,0,0,0.45); }
 #rec-cv { --bh: 150; }
 .rec-tile { border-top: 3px solid var(--gold); background: linear-gradient(#242036, #1a1728); }
+/* 結果の窓：ボタンは窓の下に残す。低い画面では絵と見出しを小さく */
+.result > .row:last-child { position: sticky; bottom: -14px; background: var(--panel); padding: 10px 0 12px; margin-bottom: -14px; border-top: 1px solid var(--line); }
+@media (max-height: 820px) { #res-art { max-width: 420px; } .result .big { font-size: 22px; margin: 2px 0 4px; } .result td, .result th { padding: 2px 12px; } }
+/* 会話の窓は中身の幅に合わせる（右が空かない） */
+.win:has(.talk) { width: auto; }
+.tag.got { background: #3a3550; color: #c8c0e0; opacity: 0.85; }
+.ms-mana small { display: block; font-size: 12px; color: #e8b0a0; }
+/* 右の欄：保存と文字列の列は、欄を回さなくても下に見えている（技の一覧だけがその中で回る） */
+#side > .block { flex: none; }
+#side > #moves { flex: 1 1 auto; min-height: 96px; overflow-y: auto; }
+#save-block { border-bottom: none; padding-bottom: 0; }
+.chip-btn small { font-size: 11px; color: var(--dim); }
+.vs-bots { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px; }
+.vs-bots .btn { display: flex; align-items: center; gap: 6px; text-align: left; }
+.vs-bots .btn small { margin-left: auto; color: var(--dim); font-size: 11px; }

@@ -9,6 +9,13 @@ import { drawFamiliar, poseOf, famPal } from './art.js';
 
 const $ = (id) => document.getElementById(id);
 
+// 棚と図鑑で紋を見せるときの値（ありえない 0 を見せない）
+export function defaultVal(k) {
+  const d = CHIPS[k];
+  if (d.num) return k === 'myen' ? 2 : k === 'oen' ? 1 : k === 'count' ? 3 : k === 'time' ? 10 : k === 'wait' ? 10 : d.num[0];
+  return 0;
+}
+
 export const DESC = {
   dist: '相手とのすき間で分ける',
   omove: '相手の技が今どの段か',
@@ -69,11 +76,7 @@ export function createDesk(app) {
     });
   }
 
-  function defVal(k) {
-    const d = CHIPS[k];
-    if (d.num) return k === 'myen' ? 2 : k === 'oen' ? 1 : k === 'count' ? 3 : k === 'time' ? 10 : k === 'wait' ? 10 : d.num[0];
-    return 0;
-  }
+  const defVal = defaultVal;
 
   // ── 使い魔・盤の大きさ・魔力 ──
   function renderTop() {
@@ -105,7 +108,7 @@ export function createDesk(app) {
     const left = lim - total;
     const plus = bonusOrbs(app.fam, size, 'normal', lim);
     $('mana').innerHTML = `<div class="mana-bar" title="魔力：使い魔 ${f.mana} ＋ 盤 ${bc}。上限 ${lim}"><i style="width:${f.mana}%;background:${f.color}"></i><i style="width:${bc}%;background:#8a84a8"></i><i style="width:${Math.max(0, left)}%;background:repeating-linear-gradient(45deg,#1f5a3a 0 6px,#26704a 6px 12px)"></i></div>
-      <span class="mana-txt${left < 0 ? ' over' : ''}">魔力 <b>${total}</b> / ${lim}<small class="mana-why">（使い魔 ${f.mana}＋盤 ${bc}。紋はいくつ置いても同じ）</small>　気力 ${'<i class="orb"></i>'.repeat(f.orbs)}${'<i class="orb plus"></i>'.repeat(plus)}</span>
+      <span class="mana-txt${left < 0 ? ' over' : ''}">魔力 <b>${total}</b> / ${lim}</span><small class="mana-why" title="使い魔 ${f.mana}＋盤 ${bc}。紋はいくつ置いても同じ">（使い魔 ${f.mana}＋盤 ${bc}）</small><span class="mana-txt">気力 ${'<i class="orb"></i>'.repeat(f.orbs)}${'<i class="orb plus"></i>'.repeat(plus)}</span>
       <span class="mana-txt" title="1刻みに読む紋の数">読む ${BOARDS[size].reads}</span>`;
   }
 
@@ -116,21 +119,30 @@ export function createDesk(app) {
     const nb = emptyBoard(n);
     nb.cells.fill(null);
     nb.name = bd.name;
+    let lost = 0;
     bd.cells.forEach((c, i) => {
       const x = i % bd.size;
       const y = Math.floor(i / bd.size);
-      if (c && x < n && y < n) nb.cells[y * n + x] = { ...c };
+      if (!c) return;
+      if (x < n && y < n) nb.cells[y * n + x] = { ...c };
+      else if (c.t !== 'start') lost++;
     });
     if (startIndex(nb) < 0) {
       const s = emptyBoard(n);
       const si = startIndex(s);
       nb.cells[si] = s.cells[si];
     }
-    nb.cells.forEach((c) => { if (c && c.t === 'warp') c.v = 0; });
+    // ワープの行き先は同じ (x, y) のマスへ。盤の外になったら左上
+    nb.cells.forEach((c) => {
+      if (!c || c.t !== 'warp') return;
+      const x = c.v % bd.size, y = Math.floor(c.v / bd.size);
+      c.v = x < n && y < n ? y * n + x : 0;
+    });
     setBoard(nb);
     select([]);
     sfx.click();
     render();
+    if (lost) app.toast(`盤の外になった紋 ${lost} 個を外した（Ctrl+Z で戻せる）`);
   }
 
   // ── 盤 ──
@@ -527,8 +539,11 @@ export function createDesk(app) {
         if (m > app.limit()) out.push(`魔力 ${m} が上限 ${app.limit()} を超える`);
         return out;
       };
-      const list = botsOf(app.fam).map((b) => ({ b, no: why(b) })).sort((x, y) => x.no.length - y.no.length);
-      app.modal('お手本（AI が組んだ術式）', `<p>開くと、今の盤と入れ替わる（Ctrl+Z で戻せる）。</p>${list.map(({ b, no }) => `<div class="row sample${no.length ? ' off' : ''}"><button class="btn" data-bot="${b.id}" ${no.length ? 'disabled' : ''}>開く</button><b>${b.name}</b><span class="tag">${b.type}</span><span class="hint">${b.board.size}×${b.board.size}・魔力 ${manaOf(b.fam, b.board.size)}</span>${no.length ? `<span class="why">${no.join('。')}</span>` : ''}</div>`).join('')}`);
+      const all = botsOf(app.fam).map((b) => ({ b, no: why(b) }));
+      const list = all.filter((x) => !x.no.length);
+      const hid = all.length - list.length;
+      const story = app.ctx && app.ctx.match ? '<p class="hint">この試合に勝てる形は、右上の札の「お手本」。ここは AI が組んだ、ふだんの見本。</p>' : '';
+      app.modal('AI の見本（AI が組んだ術式）', `<p>開くと、今の盤と入れ替わる（Ctrl+Z で戻せる）。</p>${story}${list.map(({ b }) => `<div class="row sample"><button class="btn" data-bot="${b.id}">開く</button><b>${b.name}</b><span class="tag">${b.type}</span><span class="hint">${b.board.size}×${b.board.size}・魔力 ${manaOf(b.fam, b.board.size)}</span></div>`).join('') || '<p class="hint">今使える見本はまだない。</p>'}${hid ? `<p class="hint">ほかに ${hid} 個は、盤や紋が開くと使える。</p>` : ''}`);
       document.querySelectorAll('[data-bot]').forEach((b) => {
         b.onclick = () => {
           const bot = BOTS.find((x) => x.id === b.dataset.bot);

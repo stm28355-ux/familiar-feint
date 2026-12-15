@@ -3,12 +3,13 @@ import { FAMILIARS, FAMILIAR_ORDER, CHIPS, manaOf, bonusOrbs, C } from '../core/
 import { decodeProgram, encodeProgram, cloneBoard, STRING_VERSION } from '../core/program.js';
 import { MATCHES, MATCH, UNLOCKS, PEOPLE } from '../core/story.js';
 import { chipIcon } from './chips.js';
-import { DESC } from './desk.js';
+import { DESC, defaultVal } from './desk.js';
 import { paintFaces } from './story-ui.js';
 import { drawFamiliar, poseOf, drawStage, drawProj, drawMoveFx } from './art.js';
 import { createFight, stepFight, actPhase } from '../core/fight.js';
 import { parseGrid } from '../core/program.js';
 import { sfx } from './audio.js';
+import { BOTS } from '../core/bots.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s || '').replace(/[<>&"'`]/g, '');
@@ -25,7 +26,7 @@ export function createExtra(app) {
       const info = X.check(X.vs[k]);
       return `<div class="panel pad vs-side"><b>${title}</b>
         <textarea class="str" id="vs-${k}" placeholder="FF1-…">${esc(X.vs[k])}</textarea>
-        ${k === 'a' ? '<div class="row"><button class="btn" id="vs-mine">今の机の術式を入れる</button></div>' : '<div class="row"><button class="btn" id="vs-swap">左右を入れ替える</button></div>'}
+        ${k === 'a' ? '<div class="row"><button class="btn" id="vs-mine">今の机の術式を入れる</button></div>' : '<div class="row"><button class="btn" id="vs-bot">AI の見本を入れる</button><button class="btn" id="vs-swap">左右を入れ替える</button></div>'}
         <div class="vs-info">${info.html}</div></div>`;
     };
     const A = X.check(X.vs.a);
@@ -33,15 +34,21 @@ export function createExtra(app) {
     const ok = A.ok && B.ok;
     const rule = ok && (A.mana > C.MANA_LIMIT || B.mana > C.MANA_LIMIT) ? 'unlimited' : 'normal';
     X.vsFams = [A.ok ? A.d.famId : null, B.ok ? B.d.famId : null];
-    $('versus').innerHTML = `<div class="vs-head"><b>対戦</b><span class="hint">文字列を2つ貼ると、同じ決まりで戦う。同じ2つの文字列は、何度見ても同じ試合になる。</span></div>
+    $('versus').innerHTML = `<div class="vs-head"><b>対戦</b><span class="hint">文字列を2つ貼ると、同じ決まりで戦う。相手の文字列は、相手に術式の机の「文字列を写す」で写して送ってもらう。同じ2つなら、何度見ても同じ試合になる。</span></div>
       <canvas id="vs-cv" class="scr-banner" width="960" height="170"></canvas>
       <div class="vs-grid">${side('a', 'あなた（左）')}${side('b', '相手（右）')}</div>
-      <div class="row" style="justify-content:center"><span class="rule ${rule}">${ok ? (rule === 'normal' ? '通常（魔力の上限 100）' : 'アンリミテッド（上限を超えた術式がある。気力は両方 +4）') : '2つとも正しい文字列を入れる'}</span>
+      <div class="row" style="justify-content:center">${ok ? `<span class="rule ${rule}">決まり：${rule === 'normal' ? '通常（魔力の上限 100）' : 'アンリミテッド（上限を超えた術式がある。気力は両方 +4）'}</span>` : '<span class="hint">左右の両方に、正しい術式の文字列を入れる</span>'}
       <button class="btn primary" id="vs-go" ${ok ? '' : 'disabled title="左右の両方に、正しい術式の文字列を入れると押せる"'}>▷ 戦う</button></div>`;
     paintFaces($('versus'));
     X.animStart();
     ['a', 'b'].forEach((k) => { $(`vs-${k}`).oninput = (e) => { X.vs[k] = e.target.value.trim(); X.renderVs(); $(`vs-${k}`).focus(); }; });
     $('vs-mine').onclick = () => { X.vs.a = encodeProgram(app.fam, app.boards[app.fam]); X.renderVs(); };
+    // 一人でも試せるよう、相手の欄に AI の見本を入れられる
+    $('vs-bot').onclick = () => {
+      app.modal('AI の見本を相手に入れる', `<p class="hint">相手（右）の欄に、AI が組んだ術式の文字列を入れる。</p><div class="vs-bots">${BOTS.map((b) => `<button class="btn" data-bot="${b.id}"><canvas width="28" height="28" data-famicon="${b.fam}"></canvas>${FAMILIARS[b.fam].name}「${b.name}」<small>${b.board.size}×${b.board.size}</small></button>`).join('')}</div>`);
+      paintFaces($('modal-body'));
+      document.querySelectorAll('.vs-bots [data-bot]').forEach((el) => { el.onclick = () => { const b = BOTS.find((x) => x.id === el.dataset.bot); X.vs.b = encodeProgram(b.fam, { ...b.board, name: b.name }); app.closeModal(); X.renderVs(); }; });
+    };
     $('vs-swap').onclick = () => { [X.vs.a, X.vs.b] = [X.vs.b, X.vs.a]; X.renderVs(); };
     if (ok) $('vs-go').onclick = () => {
       const spec = (I) => ({ fam: I.d.famId, board: cloneBoard(I.d.board), name: I.d.board.name || '術式', bonus: bonusOrbs(I.d.famId, I.d.board.size, rule) });
@@ -89,7 +96,7 @@ export function createExtra(app) {
       for (const m of MATCHES) for (const c of m.teach || []) when[c] = `${m.title}で教わる`;
       body = `<div class="chip-book">${Object.keys(CHIPS).map((k) => {
         const open = p.chips.has(k);
-        return `<div class="chip-row${open ? '' : ' off'}">${open ? chipIcon({ t: k, v: 0 }, app.fam, 36) : '<span class="lock">？</span>'}<div><b>${CHIPS[k].name}</b>${CHIPS[k].vals ? `<small>（${CHIPS[k].vals.join('・')}）</small>` : ''}<div class="hint" style="margin:0">${open ? DESC[k] || '' : when[k] || ''}</div></div></div>`;
+        return `<div class="chip-row${open ? '' : ' off'}">${open ? chipIcon({ t: k, v: defaultVal(k) }, app.fam, 36) : '<span class="lock">？</span>'}<div><b>${CHIPS[k].name}</b>${CHIPS[k].vals ? `<small>（${CHIPS[k].vals.join('・')}）</small>` : ''}<div class="hint" style="margin:0">${open ? DESC[k] || '' : when[k] || ''}</div></div></div>`;
       }).join('')}</div>`;
     }
     $('book').innerHTML = `<div class="vs-head"><b>図鑑</b>${tabs}</div>${body}`;
@@ -103,11 +110,12 @@ export function createExtra(app) {
   // ── 記録（増えると嬉しい数だけ） ──
   X.renderRec = () => {
     const r = app.rec;
-    const stars = Object.values(app.story.stars).reduce((s, v) => s + v, 0);
+    const stars = MATCHES.reduce((s, m) => s + (app.story.stars[m.id] || 0), 0);
+    const rStars = MATCHES.filter((m) => m.kind !== 't').reduce((s, m) => s + (app.story.stars['r-' + m.id] || 0), 0);
     const tile = (n, lab) => `<div class="rec-tile"><b>${n}</b><span>${lab}</span></div>`;
     $('records').innerHTML = `<div class="vs-head"><b>記録</b></div>
       <canvas id="rec-cv" class="scr-banner" width="960" height="150"></canvas>
-      <div class="rec-grid">${tile(r.storyWins, '物語で勝った回数')}${tile(r.vsWins, '対戦で勝った回数')}${tile(r.maxCombo, '最大のつなぎ')}${tile(r.fastest ? `${r.fastest}秒` : '―', '一番速く倒した')}${tile(`${stars} / ${MATCHES.length * 3}`, '集めた★')}</div>
+      <div class="rec-grid">${tile(r.storyWins, '物語で勝った回数')}${tile(r.vsWins, '対戦で勝った回数')}${tile(r.maxCombo, '最大のつなぎ')}${tile(r.fastest ? `${r.fastest}秒` : '―', '一番速く倒した')}${tile(`${stars} / ${MATCHES.length * 3}`, '物語の★')}${app.prog().cleared ? tile(`${rStars} / ${MATCHES.filter((m) => m.kind !== 't').length * 3}`, '本気の再戦の★') : ''}</div>
       <h3 class="map-row-h">使い魔ごとの勝ち</h3><div class="rec-fam">${FAMILIAR_ORDER.filter((id) => app.prog().owned.includes(id)).map((id) => `<div class="row"><canvas width="40" height="40" data-famicon="${id}"></canvas><b>${FAMILIARS[id].name}</b><span>${r.famWins[id] || 0} 勝</span></div>`).join('')}</div>`;
     paintFaces($('records'));
     X.animStart();

@@ -2,7 +2,7 @@
 import { runFight } from './fight.js';
 import { CHIPS, bonusOrbs } from './data.js';
 import { emptyBoard, cloneBoard } from './program.js';
-import { reachable } from './tidy.js';
+import { simplify, reachable, sameJudges } from './tidy.js';
 
 export function rng(seed) {
   let s = (seed >>> 0) || 1;
@@ -87,23 +87,25 @@ export function search(fam, size, opps, { iters = 300, seed = 1, init = null, op
   let best = init ? cloneBoard(init) : emptyBoard(size);
   if (!init) for (let i = 0; i < size * 2; i++) best = mutate(best, R, allow);
   best = prune(best);
-  let bs = score(fam, best, opps, opt);
+  // 何も決めていない判断（○×が同じ行き先）が残る形は選ばない（見る人には余分にしか見えない）
+  const junk = (bd) => sameJudges(bd).length > 0;
+  let bs = junk(best) ? -Infinity : score(fam, best, opps, opt);
   const key = (bd) => JSON.stringify(bd.cells);
   let skipped = 0;
   for (let it = 0; it < iters; it++) {
     const cand = prune(mutate(best, R, allow));
     // 読む紋が変わらない手は試合を回さない（数に入れない。ただし続きすぎたら打ち切る）
     if (key(cand) === key(best)) { if (++skipped < iters * 4) it--; continue; }
+    if (junk(cand)) continue;
     const cs = score(fam, cand, opps, opt);
     if (cs >= bs) { best = cand; bs = cs; }
   }
   return { board: best, score: bs };
 }
 
-// 読まれない紋を外す（盤の大きさと位置はそのまま）
+// 読まれない紋と、何も決めていない判断を外す（盤の大きさと位置はそのまま）
 export function prune(bd) {
-  const R = reachable(bd);
-  const nb = cloneBoard(bd);
-  nb.cells = nb.cells.map((c, i) => (R.has(i) ? c : null));
+  const nb = simplify(cloneBoard(bd));
+  nb.name = bd.name || '';
   return nb;
 }

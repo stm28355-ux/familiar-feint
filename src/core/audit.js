@@ -23,6 +23,7 @@ function check(label, fam, bd, ctx = {}) {
   const r = inspect(bd);
   const notes = [];
   if (r.dead) notes.push(`読まれない紋 ${r.dead}`);
+  if (r.same) notes.push(`○×が同じ行き先の判断 ${r.same}`);
   if (r.need < bd.size) notes.push(`${bd.size}×${bd.size} → ${r.need}×${r.need} に収まる`);
   if (ctx.sizes && !ctx.sizes.includes(bd.size)) notes.push(`まだ使えない盤 ${bd.size}×${bd.size}`);
   if (ctx.chips) { const x = used(bd).filter((c) => !ctx.chips.has(c)); if (x.length) notes.push(`まだ開いていない紋 ${x.join(',')}`); }

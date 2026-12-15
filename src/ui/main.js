@@ -65,14 +65,17 @@ app.toast = (msg) => {
   app._tt = setTimeout(() => { t.hidden = true; }, 2600);
 };
 
-app.modal = (title, html) => {
+// 窓。onDismiss は ×・Esc・窓の外で閉じたときに走る（会話の続きを飛ばさないため）
+app.modal = (title, html, onDismiss = null) => {
   $('modal-title').textContent = title;
   $('modal-body').innerHTML = html;
   $('modal').hidden = false;
+  app._dismiss = onDismiss;
 };
-app.closeModal = () => { $('modal').hidden = true; };
-$('modal-close').onclick = () => app.closeModal();
-$('modal').onclick = (e) => { if (e.target.id === 'modal') app.closeModal(); };
+app.closeModal = () => { $('modal').hidden = true; app._dismiss = null; };
+app.dismissModal = () => { const f = app._dismiss; app.closeModal(); if (f) f(); };
+$('modal-close').onclick = () => app.dismissModal();
+$('modal').onclick = (e) => { if (e.target.id === 'modal') app.dismissModal(); };
 
 app.show = (name) => {
   app.screen = name;
@@ -88,6 +91,8 @@ app.show = (name) => {
     // 机で盤を直したら、上の「試合」から直した術式で始め直す
     const sig = JSON.stringify([app.fam, app.boards[app.fam]]);
     const you = arena.specs && arena.specs[0].you;
+    // 物語の試合の最中に机を直したら、物語の試合として始め直す（★を数える）
+    if (app.ctx && app.ctx.match && (!arena.st || (you && arena.sig !== sig))) { app.storyUI.tryStart(); return; }
     if (!arena.st || (you && arena.sig !== sig && !app.ctx)) app.startFight(app.youSpec(app.fam), app.lastOpp);
     else arena.redraw();
   }
@@ -188,7 +193,7 @@ $('btn-settings').onclick = () => { app.modal('設定', settingsHtml()); bindSet
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
   if (!$('modal').hidden) {
-    if (e.key === 'Escape') { app.closeModal(); e.preventDefault(); }
+    if (e.key === 'Escape') { app.dismissModal(); e.preventDefault(); }
     return;
   }
   const h = app.screen === 'desk' ? desk.key(e) : arena.key(e);
@@ -212,7 +217,7 @@ desk.render();
 
 // ── タイトル ──
 function title() {
-  app.modal('', `<div class="title"><canvas id="title-cv" width="560" height="200"></canvas><h1>Familiar Feint</h1><p>使い魔に術式を書いて渡し、戦わせる。試合が始まったら、手は出せない。</p><div class="row" style="justify-content:center"><button class="btn primary" id="t-go">はじめる</button></div></div>`);
+  app.modal('', `<div class="title"><canvas id="title-cv" width="560" height="200"></canvas><h1>Familiar Feint</h1><p>使い魔に術式を書いて渡し、戦わせる。試合が始まったら、手は出せない。</p><div class="row" style="justify-content:center"><button class="btn primary" id="t-go">はじめる</button></div></div>`, () => go());
   const c = $('title-cv').getContext('2d');
   drawStage(c, 560, 200, 176, 0, 'throne');
   // 奥の列（まだ持っていない使い魔）と手前の列（最初の5体）。向かい合わせ
@@ -220,10 +225,12 @@ function title() {
   ['knight', 'thunder', 'mirror', 'tree', 'boar'].forEach((id, i) => drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0, id), 330 + i * 52, 128, 0.95, -1));
   c.fillStyle = 'rgba(26,10,20,0.35)'; c.fillRect(0, 0, 560, 200);
   ['fox', 'cat', 'golem', 'sylph', 'dragon'].forEach((id, i) => drawFamiliar(c, id, poseOf({ mode: 'idle' }, 0, id), 50 + i * 62, 176, 1.25, 1));
-  $('t-go').onclick = () => {
+  // ×・Esc で閉じても「はじめる」と同じ（最初の案内を飛ばさない）
+  function go() {
     app.started = true; app.save(); app.closeModal();
-    story.talk('haruma', ['よく来た。ここは召喚術の学院じゃ。', '召喚術師は、試合の前に使い魔へ「術式」を書いて渡す。試合が始まったら、もう手は出せん。', 'まずは稽古じゃ。地図の「稽古1」を押してみなさい。'], () => app.show('map'));
-  };
+    story.talk('haruma', ['よく来た。ここは召喚術の学院じゃ。', '召喚術師は、試合の前に使い魔へ「術式」を書いて渡す。試合が始まったら、もう手は出せん。', 'まずは稽古じゃ。地図で光っている「稽古1」を押して、右の札の「挑む」を押しなさい。'], () => app.show('map'));
+  }
+  $('t-go').onclick = go;
 }
 
 // 確かめ用の入口：?scene=arena&me=fox-rush&opp=cat-rush&ticks=300&sel=3&modal=glossary

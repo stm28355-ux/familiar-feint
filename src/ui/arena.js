@@ -332,7 +332,10 @@ export function createArena(app) {
       <tr><td>切った回数</td><td>${a.stats.cuts}</td><td>${b.stats.cuts}</td></tr></table>
       <div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="r-again">もう一度見る</button><button class="btn primary" id="r-desk">${next ? '次へ' : '術式の机へ'}</button></div></div>`);
     paintResult(st);
-    $('r-again').onclick = () => { app.closeModal(); A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
+    app._dismiss = () => { app.storyUI.afterResult(); };
+    // 物語の試合の「もう一度」は、物語の試合として始め直す（★と開く物を数える）
+    const storyAgain = () => app.ctx && app.ctx.match && A.specs && A.specs[0].you;
+    $('r-again').onclick = () => { app.closeModal(); if (storyAgain()) { app.storyUI.tryStart(); return; } A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
     $('r-desk').onclick = () => { app.closeModal(); if (!app.storyUI.afterResult()) app.show('desk'); };
   }
 
@@ -374,7 +377,7 @@ export function createArena(app) {
     const w = A.st.winner;
     if (w < 0 || (A.specs[0].you && w !== 0)) sfx.lose(); else sfx.win();
   };
-  $('a-again').onclick = () => { if (A.specs) A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
+  $('a-again').onclick = () => { if (app.ctx && app.ctx.match && A.specs && A.specs[0].you) { app.storyUI.tryStart(); return; } if (A.specs) A.start(A.specs[0].you ? app.youSpec(A.specs[0].fam) : A.specs[0], A.specs[1]); };
   $('a-desk').onclick = () => app.show('desk');
 
   A.key = (e) => {

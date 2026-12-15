@@ -7,6 +7,9 @@ import { drawFace, drawFamiliar, poseOf, PLACE_OF, drawStage } from './art.js';
 import { sfx } from './audio.js';
 import { drawWorld, NODE_POS } from './world.js';
 
+// 勝つと使えるようになる盤の大きさ（core/audit.js の sizesAt と同じ）
+const BOARD_OPEN = { m2: '7×7 の盤', m4: '9×9 の盤' };
+
 const $ = (id) => document.getElementById(id);
 const KIND = { t: '稽古', m: 'メイン', s: 'サイド', r: '本気' };
 
@@ -51,8 +54,10 @@ export function createStory(app) {
     if (!p.cleared) S.layer = 'story';
     const list = listOf(p);
     if (!S.sel || !list.some((m) => m.id === S.sel)) S.sel = nextOf(list, p).id;
-    const total = Object.values(app.story.stars).reduce((a, v) => a + v, 0);
-    const maxStars = (MATCHES.length + (p.cleared ? REMATCH_IDS.length : 0)) * 3;
+    // ★は物語（20試合・60）と本気の再戦（14試合・42）を分けて数える（記録の画面と同じ）
+    const total = MATCHES.reduce((a, m) => a + (app.story.stars[m.id] || 0), 0);
+    const maxStars = MATCHES.length * 3;
+    const rTotal = REMATCH_IDS.reduce((a, id) => a + (app.story.stars['r-' + id] || 0), 0);
     const node = (m) => {
       const open = isOpen(m, p);
       const stars = app.story.stars[m.id] || 0;
@@ -69,7 +74,7 @@ export function createStory(app) {
     $('map').innerHTML = `
       <div class="map-left"><div class="map-world" id="map-world"><canvas id="world-cv" width="480" height="300"></canvas>${list.map(node).join('')}</div></div>
       <aside class="map-side">
-        <div class="ms-head"><b>物語</b><span class="ms-stat">★ <b>${total}</b> / ${maxStars}　使い魔 <b>${p.owned.length}</b> / 10</span></div>
+        <div class="ms-head"><b>物語</b><span class="ms-stat">★ <b>${total}</b> / ${maxStars}${p.cleared ? `　本気 ★ <b>${rTotal}</b> / ${REMATCH_IDS.length * 3}` : ''}　使い魔 <b>${p.owned.length}</b> / 10</span></div>
         ${p.cleared ? `<div class="seg ms-layer"><button data-layer="story" class="${S.layer === 'story' ? 'on' : ''}">物語</button><button data-layer="rematch" class="${S.layer === 'rematch' ? 'on' : ''}">本気の再戦</button></div>` : ''}
         <div id="ms-detail"></div>
         <div class="ms-legend"><span><i class="lg k-t"></i>稽古</span><span><i class="lg k-m"></i>メイン</span><span><i class="lg k-s"></i>サイド</span>${p.cleared ? '<span><i class="lg k-r"></i>本気</span>' : ''}<span><b class="nd-gift-s">✦</b>使い魔がもらえる</span></div>
@@ -78,8 +83,8 @@ export function createStory(app) {
     S.detail();
     paintFaces($('map'));
     $('map').querySelectorAll('[data-match]').forEach((b) => {
-      // 1回押すと選ぶだけ（もう一度押しても始まらない）。始めるのは右の「挑む」かダブルクリック
-      b.onclick = () => { if (b.disabled || S.sel === b.dataset.match) return; S.sel = b.dataset.match; sfx.click(); $('map').querySelectorAll('.node').forEach((n) => n.classList.toggle('sel', n === b)); S.detail(); };
+      // 1回押すと選ぶ。選んでいる点をもう一度押すか、右の「挑む」で始める（会話が出るだけなので、押しまちがえても戻れる）
+      b.onclick = () => { if (b.disabled) return; if (S.sel === b.dataset.match) { if (isOpen(matchOf(b.dataset.match), app.prog())) S.choose(b.dataset.match); return; } S.sel = b.dataset.match; sfx.click(); $('map').querySelectorAll('.node').forEach((n) => n.classList.toggle('sel', n === b)); S.detail(); };
       b.ondblclick = () => { if (isOpen(matchOf(b.dataset.match), app.prog())) S.choose(b.dataset.match); };
     });
     $('map').querySelectorAll('[data-layer]').forEach((b) => { b.onclick = () => { S.layer = b.dataset.layer; S.sel = null; sfx.click(); S.render(); }; });
@@ -101,15 +106,17 @@ export function createStory(app) {
       box.innerHTML = `<div class="ms-card locked"><div class="ms-place lockbg"><span class="lock big">？</span></div><small>${KIND[m.kind]}</small><b class="ms-title">まだ開いていない</b><p class="hint">${need} に勝つと開く。</p></div>`;
       return;
     }
-    const reward = m.gives ? `<span class="tag gift">✦ もらえる：${FAMILIARS[m.gives].name}</span>` : '';
-    const opens = UNLOCKS[m.id] ? `<span class="tag">開く：${UNLOCKS[m.id].map((k) => CHIPS[k].name).join('・')}</span>` : '';
+    const reward = m.gives ? (p.owned.includes(m.gives) ? `<span class="tag got">✦ なかま：${FAMILIARS[m.gives].name}</span>` : `<span class="tag gift">✦ もらえる：${FAMILIARS[m.gives].name}</span>`) : '';
+    // 勝つと開く物：紋と盤の大きさ（開いた後は「開いた」）
+    const opensList = [...(UNLOCKS[m.id] || []).map((k) => CHIPS[k].name), ...(BOARD_OPEN[m.id] ? [BOARD_OPEN[m.id]] : [])];
+    const opens = opensList.length ? `<span class="tag${stars ? ' got' : ''}">${stars ? '開いた' : '開く'}：${opensList.join('・')}</span>` : '';
     const row = (ok, text) => `<li class="${ok ? 'ok' : ''}">${ok ? '★' : '☆'} ${text}</li>`;
     box.innerHTML = `<div class="ms-card k-${m.kind}">
       <canvas class="ms-place" width="300" height="120" data-famicon="${m.opp.fam}" data-place="${PLACE_OF[m.who]}"></canvas>
       <div class="ms-who">${faceCanvas(m.who, 56, PLACE_OF[m.who])}<div><small>${KIND[m.kind]}・${who.role}</small><b class="ms-title">${m.title.replace(/^(稽古|メイン|サイド|本気：)\d? ?/, '')}</b><small>${who.name}</small></div></div>
       <div class="ms-opp"><canvas width="44" height="44" data-famicon="${m.opp.fam}"></canvas><div><small>相手の使い魔</small><b>${FAMILIARS[m.opp.fam].name}</b><span>${FAMILIARS[m.opp.fam].style}・体力 ${m.opp.hp || FAMILIARS[m.opp.fam].hp}</span></div></div>
       <ul class="ms-stars">${row(stars >= 1, '勝つ')}${row(stars >= 2, '体力を半分以上残して勝つ')}${row(stars >= 3, `魔力 ${m.star3} 以下で勝つ`)}</ul>
-      <div class="ms-mana">渡せる魔力 <b>${m.mana}</b></div>
+      <div class="ms-mana">あなたが渡せる魔力 <b>${m.mana}</b>${manaOf(m.opp.fam, m.opp.board.size) > m.mana ? `<small>相手は ${manaOf(m.opp.fam, m.opp.board.size)}（上限に縛られない）</small>` : ''}</div>
       ${reward || opens ? `<div class="mc-tags">${reward}${opens}</div>` : ''}
       <button class="btn primary ms-go" id="ms-go">▷ 挑む（話を聞いて机へ）</button></div>`;
     paintFaces(box);
@@ -154,7 +161,8 @@ export function createStory(app) {
     const step = () => {
       if (i >= lines.length) { app.closeModal(); if (done) done(); return; }
       const P = PEOPLE[who];
-      app.modal(P.name, `<div class="talk">${faceCanvas(who, 96, PLACE_OF[who])}<div><small>${P.role}</small><p class="bubble">${lines[i]}</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="talk-next">${i === lines.length - 1 ? 'わかった' : '次へ'}</button></div></div></div>`);
+      // ×・Esc・窓の外で閉じたら、残りの文を飛ばして続き（机へ・なかまの知らせ・地図へ）に進む
+      app.modal(P.name, `<div class="talk">${faceCanvas(who, 96, PLACE_OF[who])}<div><small>${P.role}</small><p class="bubble">${lines[i]}</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="talk-next">${i === lines.length - 1 ? 'わかった' : '次へ'}</button></div></div></div>`, () => { if (done) done(); });
       paintFaces($('modal-body'));
       $('talk-next').onclick = () => { i++; sfx.click(); step(); };
       $('talk-next').focus();
@@ -171,7 +179,7 @@ export function createStory(app) {
     const issues = S.issues();
     const stars = app.story.stars[id] || 0;
     return `<div class="match-card">${faceCanvas(m.who, 48)}<div><small>${KIND[m.kind]}・${P.name}</small><b>${m.title}</b>
-      <div class="hint" style="margin:2px 0">相手：${FAMILIARS[m.opp.fam].name}（${m.opp.board.name}・${m.opp.board.size}×${m.opp.board.size}）　渡せる魔力 ${m.mana}</div>
+      <div class="hint" style="margin:2px 0">相手：${FAMILIARS[m.opp.fam].name}（${m.opp.board.name}・${m.opp.board.size}×${m.opp.board.size}・魔力 ${manaOf(m.opp.fam, m.opp.board.size)}）　あなたが渡せる魔力 ${m.mana}${manaOf(m.opp.fam, m.opp.board.size) > m.mana ? '（相手は上限に縛られない）' : ''}</div>
       <div class="hint" style="margin:0">★ 勝つ／体力を半分以上残す／魔力 ${m.star3} 以下で勝つ　<span class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></span></div></div></div>
       ${issues.length ? `<div class="warn">${issues.join('<br>')}</div>` : ''}
       <div class="row"><button class="btn primary" id="m-go" ${issues.length ? 'disabled' : ''}>▷ この試合に挑む</button><button class="btn" id="m-ans">お手本</button><button class="btn" id="m-map">地図へ</button></div>`;
@@ -210,6 +218,14 @@ export function createStory(app) {
     const b = { fam: m.opp.fam, board: cloneBoard(m.opp.board), name: `${PEOPLE[m.who].name}の${m.opp.board.name}`, hp: m.opp.hp, who: PEOPLE[m.who].name.replace(/^.*の/, ''), bonus: bonusOrbs(m.opp.fam, m.opp.board.size, 'normal', m.mana), place: PLACE_OF[m.who] };
     app.fightStory = { id: m.id, mana: manaOf(app.fam, bd.size) };
     app.launch(a, b);
+  };
+
+  // 物語の試合を始める（挑めない理由があれば机へ戻して知らせる）。「もう一度」や上の「試合」からもここを通す
+  S.tryStart = () => {
+    const is = S.issues();
+    if (is.length) { app.toast(is[0]); app.show('desk'); return false; }
+    S.start();
+    return true;
   };
 
   // お手本を机に写す（今の盤は戻せる）
@@ -261,7 +277,7 @@ export function createStory(app) {
     S.afterTalk = got > 0 && !old ? m : null;
     const line = (ok, text) => `<li class="${ok ? 'ok' : ''}">${ok ? '★' : '☆'} ${text}</li>`;
     return `<div class="story-res"><ul class="star-list">${line(got >= 1, '勝つ')}${line(got >= 1 && res.hpPct[0] >= 50, '体力を半分以上残して勝つ')}${line(got >= 1 && f.mana <= m.star3, `魔力 ${m.star3} 以下で勝つ（今 ${f.mana}）`)}</ul>
-      ${news.length ? `<div class="news">${news.map((n) => `<div>${n}</div>`).join('')}</div>` : got ? '' : '<p class="hint">負けても何もなくならない。相手の動きの帯と、光った紋を見直そう。行き詰まったら「お手本」。</p>'}</div>`;
+      ${news.length ? `<div class="news">${news.map((n) => `<div>${n}</div>`).join('')}</div>` : got ? '' : `<p class="hint">${res.winner < 0 ? '引き分けは勝ちにならない。60秒のうちに倒すか、体力の割合で上回ろう。' : '負けても何もなくならない。'}相手の動きの帯と、光った紋を見直そう。行き詰まったら「お手本」。</p>`}</div>`;
   };
   S.afterResult = () => {
     const m = S.afterTalk;
@@ -269,9 +285,10 @@ export function createStory(app) {
     if (!m) return false;
     S.talk(m.who, m.after, () => {
       if (m.gives) {
-        app.modal('使い魔がなかまになった', `<div class="talk"><canvas width="96" height="96" data-famicon="${m.gives}"></canvas><div><b>${FAMILIARS[m.gives].name}</b><p>${FAMILIARS[m.gives].style}。術式の机の上の列で選べる。</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="gift-ok">地図へ</button></div></div></div>`);
+        const toMap = () => { app.ctx = null; app.show('map'); };
+        app.modal('使い魔がなかまになった', `<div class="talk"><canvas width="96" height="96" data-famicon="${m.gives}"></canvas><div><b>${FAMILIARS[m.gives].name}</b><p>${FAMILIARS[m.gives].style}。術式の机の上の列で選べる。</p><div class="row" style="justify-content:flex-end"><button class="btn primary" id="gift-ok">地図へ</button></div></div></div>`, toMap);
         paintFaces($('modal-body'));
-        $('gift-ok').onclick = () => { app.closeModal(); app.ctx = null; app.show('map'); };
+        $('gift-ok').onclick = () => { app.closeModal(); toMap(); };
       } else { app.ctx = null; app.show('map'); }
     });
     return true;

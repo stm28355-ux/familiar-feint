@@ -22,7 +22,7 @@
 | 選ぶのをやめる | Esc |
 | 試合を止める・1刻み進める・速さ | Space・.・F |
 
-術式は「写す」で文字列になる。文字列を相手に渡すと、**対戦**の画面（稽古6 に勝つと開く）で同じ決まりで戦える（魔力100まで＝通常、超えた術式があるとアンリミテッド）。
+術式は「写す」で文字列になる。文字列を相手に渡すと、**対戦**の画面（稽古6 に勝つと開く）で同じ決まりで戦える（魔力100まで＝通常、超えた術式があるとアンリミテッド）。一人で試すときは、相手の欄に「AI の見本を入れる」。
 
 ## 作り
 
@@ -35,6 +35,6 @@
   - `node tools/search.mjs --iters 250 --rounds 1 --seeds 3` 探すボットの上位どうし（釣り合い）
   - `node tools/story.mjs` 物語の全試合が、その時に開いている紋だけで勝てるか
   - `node tools/audit.mjs` 遊ぶ人に見せる術式の総点検（読まれない紋・広すぎる盤・まだ使えない大きさや紋・魔力の超え）。`npm test` でも見張る
-  - `node tools/answers.mjs` 物語のお手本を作り直す、`node tools/strong.mjs` 本気の再戦の相手を作り直す（どちらも余分を除いて最小の盤に縮める）
+  - `node tools/answers.mjs` 物語のお手本を作り直す（倒して勝つ物が先）、`node tools/strong.mjs` 本気の再戦の相手を作り直す（どちらも、届かない紋と何も決めていない判断を除いて最小の盤に縮める）
 - 確かめ用のクエリ：`?scene=arena&me=<術式>&opp=<術式>&ticks=N`、`?stars=all|<試合>`、`?match=<試合>`、`?screen=map|desk|versus|book|records`、`?place=<場>`
 - 企画 `docs/plan.md`、決めたこと `docs/decisions.md`、状況 `docs/status.md`

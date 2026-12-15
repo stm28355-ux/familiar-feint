@@ -46,7 +46,7 @@ for (const fam of FAMILIAR_ORDER) {
   const pool = [...BOTS.filter((b) => b.fam !== fam), ...FAMILIAR_ORDER.filter((f) => f !== fam).flatMap((f) => cands[f].map((board) => ({ fam: f, board })))];
   const scored = cands[fam].map((bd) => ({ bd, w: winRate(fam, bd, pool) })).sort((a, b) => b.w - a.w);
   const best = scored[0].bd;
-  best.name = '探した術式';
+  best.name = ''; // 再戦では「本気の術式」と出る
   out[fam] = encodeProgram(fam, best);
   const r = inspect(best);
   console.log(`${FAMILIARS[fam].name.padEnd(6)} ${best.size}×${best.size} 紋 ${r.used} 勝ち ${Math.round(scored[0].w * 100)}%（候補 ${scored.map((x) => `${x.bd.size}:${Math.round(x.w * 100)}`).join(' ')}）`);
